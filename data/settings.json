@@ -14,6 +14,11 @@
     "buttonLayout": "xbox",
     "inputSource": "gamepad_api"
   },
+  "library": {
+    "datasetLimit": 0,
+    "showMissingCovers": true,
+    "defaultPlatform": "all"
+  },
   "system": {
     "language": "es",
     "theme": "obsidian-cyan",
