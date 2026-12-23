@@ -329,6 +329,27 @@ if command -v rustup >/dev/null 2>&1; then
     # Configurar también para el usuario de compilación si es distinto de root
     if [[ -n "${EMUBOX_USER:-}" && "${EMUBOX_USER}" != "root" ]] && id "${EMUBOX_USER}" >/dev/null 2>&1; then
         runuser -u "${EMUBOX_USER}" -- env PATH="/home/${EMUBOX_USER}/.cargo/bin:${PATH}" rustup default stable 2>/dev/null || true
+        CARGO_CONFIG="/home/${EMUBOX_USER}/.cargo/config.toml"
+        if [[ ! -f "${CARGO_CONFIG}" ]] && (command -v mold >/dev/null 2>&1 || command -v sccache >/dev/null 2>&1); then
+            install -d -o "${EMUBOX_USER}" -g "${EMUBOX_USER}" -m 0755 "/home/${EMUBOX_USER}/.cargo"
+            {
+                echo "[build]"
+                if command -v sccache >/dev/null 2>&1; then
+                    echo 'rustc-wrapper = "sccache"'
+                fi
+                echo "pipelining = true"
+                if command -v mold >/dev/null 2>&1; then
+                    echo ""
+                    echo "[target.x86_64-unknown-linux-gnu]"
+                    echo 'rustflags = ["-C", "link-arg=-fuse-ld=mold"]'
+                    echo ""
+                    echo "[target.aarch64-unknown-linux-gnu]"
+                    echo 'rustflags = ["-C", "link-arg=-fuse-ld=mold"]'
+                fi
+            } > "${CARGO_CONFIG}"
+            chown "${EMUBOX_USER}:${EMUBOX_USER}" "${CARGO_CONFIG}"
+            chmod 0644 "${CARGO_CONFIG}"
+        fi
     fi
 fi
 

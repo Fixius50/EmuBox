@@ -179,12 +179,14 @@ if command -v sccache >/dev/null 2>&1 && [[ -z "${RUSTC_WRAPPER:-}" ]]; then
   fi
 fi
 
-if command -v mold >/dev/null 2>&1 && [[ "$(uname -s)" == "Linux" ]]; then
-  export RUSTFLAGS="-C link-arg=-fuse-ld=mold ${RUSTFLAGS:-}"
-  log_step "Enlazador ultra rapido mold activado."
-elif command -v lld >/dev/null 2>&1 && [[ "$(uname -s)" == "Linux" ]]; then
-  export RUSTFLAGS="-C link-arg=-fuse-ld=lld ${RUSTFLAGS:-}"
-  log_step "Enlazador ultra rapido lld activado."
+if ! grep -q 'fuse-ld=' "${HOME}/.cargo/config.toml" 2>/dev/null; then
+  if command -v mold >/dev/null 2>&1 && [[ "$(uname -s)" == "Linux" ]]; then
+    export RUSTFLAGS="-C link-arg=-fuse-ld=mold ${RUSTFLAGS:-}"
+    log_step "Enlazador ultra rapido mold activado."
+  elif command -v lld >/dev/null 2>&1 && [[ "$(uname -s)" == "Linux" ]]; then
+    export RUSTFLAGS="-C link-arg=-fuse-ld=lld ${RUSTFLAGS:-}"
+    log_step "Enlazador ultra rapido lld activado."
+  fi
 fi
 
 log_step "Compilando EmuBox Tauri en modo produccion con frontend embebido..."
