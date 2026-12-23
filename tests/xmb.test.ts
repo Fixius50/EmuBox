@@ -264,7 +264,7 @@ test("XMB: canonical versions are built lazily and cached", () => {
 });
 
 test("XMB: controller handles search, settings, empty catalogs and cleanup", () => {
-  let controller: ((action: InputAction) => void) | null = null;
+  let controller = null as ((action: InputAction) => void) | null;
   const opened: string[] = [];
   const runtime = createRoot((dispose) => {
     const [games, setGames] = createSignal(groupCatalog(fixtures));
@@ -349,7 +349,7 @@ test("XMB: controller handles search, settings, empty catalogs and cleanup", () 
 });
 
 test("XMB: virtual keyboard opens only without a keyboard input source", () => {
-  let controller: ((action: InputAction) => void) | null = null;
+  let controller = null as ((action: InputAction) => void) | null;
   const runtime = createRoot((dispose) => {
     const model = useXmbLibrary({
       games: groupCatalog(fixtures), platforms: [], loading: false, downloadingIds: new Set(), downloadJobs: [],
@@ -416,8 +416,8 @@ test("XMB: actively downloading games appear in the installed category with down
     assert.equal(folderGames.length, 2);
     assert.ok(folderGames.some((g) => g.id === "downloading-game"));
     assert.ok(folderGames.some((g) => g.id === "installed-game"));
-    assert.equal(model.isGameDownloading(uninstalledGame), true);
-    assert.equal(model.isGameDownloading(installedGame), false);
+    assert.equal(model.isGameDownloading(catalog[0].variants[0].id === "downloading-game" ? catalog[0] : catalog[1]), true);
+    assert.equal(model.isGameDownloading(catalog[0].variants[0].id === "installed-game" ? catalog[0] : catalog[1]), false);
   } finally {
     runtime.dispose();
   }

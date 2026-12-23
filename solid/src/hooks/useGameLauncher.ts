@@ -20,6 +20,10 @@ export function useGameLauncher(options: UseGameLauncherOptions) {
     soundFx.playSelect();
     try {
       const result = await backend.launchGame(game.id, emulator.id);
+      if (!result.success) {
+        console.warn(`[GameLauncher] Lanzamiento rechazado: ${result.message}`);
+        return;
+      }
       console.log(`[GameLauncher] Juego iniciado: ${result.message} (Motor: ${emulator.name}, PID: ${result.pid})`);
     } catch (err: any) {
       console.error('[GameLauncher] Error al iniciar sesión:', err);
@@ -42,6 +46,10 @@ export function useGameLauncher(options: UseGameLauncherOptions) {
       }
 
       const result = await backend.launchGame(game.id);
+      if (!result.success) {
+        console.warn(`[GameLauncher] Lanzamiento rechazado: ${result.message}`);
+        return;
+      }
       console.log(`[GameLauncher] Juego iniciado: ${result.message} (Motor: ${targetEmulator ? targetEmulator.name : 'Auto'}, PID: ${result.pid})`);
     } catch (err: any) {
       console.error('[GameLauncher] Error al lanzar juego:', err);

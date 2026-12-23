@@ -40,6 +40,11 @@ pub(super) fn sandbox(
         .arg(bwrap)
         .args([
             "--unshare-all",
+            "--unshare-user",
+            "--disable-userns",
+            "--assert-userns-disabled",
+            "--cap-drop",
+            "ALL",
             "--die-with-parent",
             "--new-session",
             "--ro-bind",
@@ -55,6 +60,8 @@ pub(super) fn sandbox(
             "/proc",
             "--dev",
             "/dev",
+            "--size",
+            "134217728",
             "--tmpfs",
             "/tmp",
             "--dir",

@@ -72,14 +72,31 @@ impl StorageService {
             .map_err(|error| EmuBoxError::StorageUnavailable(error.to_string()))?
             .success();
         for entry in walkdir::WalkDir::new(path).follow_links(false) {
-            let entry =
-                entry.map_err(|error| EmuBoxError::StorageUnavailable(error.to_string()))?;
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(error)
+                    if error
+                        .io_error()
+                        .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound) =>
+                {
+                    continue;
+                }
+                Err(error) => return Err(EmuBoxError::StorageUnavailable(error.to_string())),
+            };
             if entry.file_type().is_file() {
+                let metadata = match entry.metadata() {
+                    Ok(metadata) => metadata,
+                    Err(error)
+                        if error
+                            .io_error()
+                            .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound) =>
+                    {
+                        continue;
+                    }
+                    Err(error) => return Err(EmuBoxError::StorageUnavailable(error.to_string())),
+                };
                 location.total_files += 1;
-                location.total_bytes += entry
-                    .metadata()
-                    .map_err(|error| EmuBoxError::StorageUnavailable(error.to_string()))?
-                    .len();
+                location.total_bytes += metadata.len();
             }
         }
         Ok(location)

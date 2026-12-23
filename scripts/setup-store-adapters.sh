@@ -40,7 +40,7 @@ if [[ "${provider}" == "gog" ]]; then
     printf '%s\n' 'La etiqueta gogdl v1.3.0 no coincide con el commit esperado.' >&2
     exit 1
   }
-  git -C "${build_dir}/gogdl" submodule status --recursive | grep -q '^- ' && {
+  git -C "${build_dir}/gogdl" submodule status --recursive | grep -q '^-' && {
     printf '%s\n' 'Falta un submódulo requerido por gogdl.' >&2
     exit 1
   }

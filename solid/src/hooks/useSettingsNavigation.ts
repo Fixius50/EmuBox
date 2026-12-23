@@ -80,7 +80,6 @@ export function useSettingsNavigation(options: UseSettingsNavigationOptions) {
         break;
       case "BUTTON_A":
         options.onToggleCurrentSetting();
-        options.soundFx.playSelect();
         break;
       case "NAV_LEFT":
       case "NAV_RIGHT":

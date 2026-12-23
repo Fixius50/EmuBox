@@ -128,9 +128,31 @@ impl GameService {
             }
             match fs::metadata(path) {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    removed_count += conn
-                        .execute("DELETE FROM games WHERE id=?1", params![id])
-                        .map_err(io_error)?;
+                    let preserve: bool = conn
+                        .query_row(
+                            "SELECT EXISTS(
+                                SELECT 1 FROM games WHERE id=?1 AND favorite=1
+                                UNION ALL
+                                SELECT 1 FROM download_sources WHERE game_id=?1
+                                UNION ALL
+                                SELECT 1 FROM game_sessions WHERE game_id=?1
+                            )",
+                            params![&id],
+                            |row| row.get(0),
+                        )
+                        .unwrap_or(false);
+                    if preserve {
+                        removed_count += conn
+                            .execute(
+                                "UPDATE games SET rom_path=NULL, file_size_bytes=0 WHERE id=?1",
+                                params![&id],
+                            )
+                            .map_err(io_error)?;
+                    } else {
+                        removed_count += conn
+                            .execute("DELETE FROM games WHERE id=?1", params![&id])
+                            .map_err(io_error)?;
+                    }
                 }
                 Err(error) => errors.push(format!("{}: {error}", path.display())),
                 Ok(_) => {}
@@ -227,7 +249,25 @@ impl GameService {
             .optional()
             .map_err(io_error)?
             .unwrap_or(false);
-        let id = format!("{}-{}", platform.id, title.replace(' ', "-").to_lowercase());
+        let mut id = format!("{}-{}", platform.id, title.replace(' ', "-").to_lowercase());
+        if let Some(existing_rom) = conn
+            .query_row(
+                "SELECT rom_path FROM games WHERE id=?1 LIMIT 1",
+                params![&id],
+                |row| row.get::<_, Option<String>>(0),
+            )
+            .optional()
+            .map_err(io_error)?
+        {
+            if existing_rom.as_deref() != Some(filename.as_ref()) {
+                use sha2::{Digest, Sha256};
+                let digest = Sha256::digest(filename.as_bytes());
+                id = format!(
+                    "{id}-{:02x}{:02x}{:02x}{:02x}",
+                    digest[0], digest[1], digest[2], digest[3]
+                );
+            }
+        }
         conn.execute(
             "INSERT INTO games (id,title,platform_id,platform_name,rom_path,file_size_bytes)
              VALUES (?1,?2,?3,?4,?5,?6)

@@ -13,26 +13,26 @@ pub async fn launch_game(request: LaunchGameRequest) -> Result<LaunchResult, Emu
 }
 
 #[tauri::command]
-pub fn stop_game() -> Result<(), EmuBoxError> {
-    ProcessService::stop_game()
+pub async fn stop_game() -> Result<(), EmuBoxError> {
+    super::blocking(ProcessService::stop_game).await
 }
 
 #[tauri::command]
-pub fn is_game_running() -> Result<bool, EmuBoxError> {
-    ProcessService::is_game_running()
+pub async fn is_game_running() -> Result<bool, EmuBoxError> {
+    super::blocking(ProcessService::is_game_running).await
 }
 
 #[tauri::command]
-pub fn get_running_game() -> Result<Option<RunningGameInfo>, EmuBoxError> {
-    ProcessService::get_running_game()
+pub async fn get_running_game() -> Result<Option<RunningGameInfo>, EmuBoxError> {
+    super::blocking(ProcessService::get_running_game).await
 }
 
 #[tauri::command]
-pub fn get_process_status() -> Result<ProcessStatus, EmuBoxError> {
-    ProcessService::get_process_status()
+pub async fn get_process_status() -> Result<ProcessStatus, EmuBoxError> {
+    super::blocking(ProcessService::get_process_status).await
 }
 
 #[tauri::command]
-pub fn kill_process(pid: u32) -> Result<bool, EmuBoxError> {
-    ProcessService::kill_process(pid)
+pub async fn kill_process(pid: u32) -> Result<bool, EmuBoxError> {
+    super::blocking(move || ProcessService::kill_process(pid)).await
 }

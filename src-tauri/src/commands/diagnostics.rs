@@ -11,18 +11,18 @@ pub fn frontend_probe(message: String) -> Result<(), EmuBoxError> {
 }
 
 #[tauri::command]
-pub fn get_system_logs(limit: Option<usize>) -> Result<Vec<LogEntry>, EmuBoxError> {
-    DiagnosticsService::get_system_logs(limit)
+pub async fn get_system_logs(limit: Option<usize>) -> Result<Vec<LogEntry>, EmuBoxError> {
+    super::blocking(move || DiagnosticsService::get_system_logs(limit)).await
 }
 
 #[tauri::command]
-pub fn get_emubox_logs(limit: Option<usize>) -> Result<Vec<LogEntry>, EmuBoxError> {
-    DiagnosticsService::get_emubox_logs(limit)
+pub async fn get_emubox_logs(limit: Option<usize>) -> Result<Vec<LogEntry>, EmuBoxError> {
+    super::blocking(move || DiagnosticsService::get_emubox_logs(limit)).await
 }
 
 #[tauri::command]
-pub fn get_diagnostics() -> Result<DiagnosticReport, EmuBoxError> {
-    DiagnosticsService::get_diagnostics()
+pub async fn get_diagnostics() -> Result<DiagnosticReport, EmuBoxError> {
+    super::blocking(DiagnosticsService::get_diagnostics).await
 }
 
 #[derive(serde::Deserialize)]
@@ -111,4 +111,3 @@ mod tests {
         assert!(record_frontend_events(vec![oversized]).is_err());
     }
 }
-

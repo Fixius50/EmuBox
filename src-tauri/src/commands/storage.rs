@@ -4,11 +4,11 @@ use crate::services::StorageService;
 use std::collections::HashMap;
 
 #[tauri::command]
-pub fn get_storage_info() -> Result<StorageInfo, EmuBoxError> {
-    StorageService::get_storage_info()
+pub async fn get_storage_info() -> Result<StorageInfo, EmuBoxError> {
+    super::blocking(StorageService::get_storage_info).await
 }
 
 #[tauri::command]
-pub fn get_storage_locations() -> Result<HashMap<String, StorageLocation>, EmuBoxError> {
-    StorageService::get_storage_locations()
+pub async fn get_storage_locations() -> Result<HashMap<String, StorageLocation>, EmuBoxError> {
+    super::blocking(StorageService::get_storage_locations).await
 }

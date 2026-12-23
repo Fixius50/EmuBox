@@ -74,18 +74,20 @@ mod webview_tests {
 }
 
 #[tauri::command]
-pub fn get_store_providers() -> Result<Vec<StoreProviderInfo>, EmuBoxError> {
-    StoreService::providers()
+pub async fn get_store_providers() -> Result<Vec<StoreProviderInfo>, EmuBoxError> {
+    super::blocking(StoreService::providers).await
 }
 
 #[tauri::command]
-pub fn get_store_accounts() -> Result<Vec<StoreAccount>, EmuBoxError> {
-    StoreService::accounts()
+pub async fn get_store_accounts() -> Result<Vec<StoreAccount>, EmuBoxError> {
+    super::blocking(StoreService::accounts).await
 }
 
 #[tauri::command]
-pub fn get_store_entitlements(account_id: String) -> Result<Vec<StoreEntitlement>, EmuBoxError> {
-    StoreService::entitlements(&account_id)
+pub async fn get_store_entitlements(
+    account_id: String,
+) -> Result<Vec<StoreEntitlement>, EmuBoxError> {
+    super::blocking(move || StoreService::entitlements(&account_id)).await
 }
 
 #[tauri::command]

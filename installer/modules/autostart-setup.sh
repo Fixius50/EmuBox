@@ -15,7 +15,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 log_step "Preparando integración de escritorio y servicio de sesión systemd..."
 
-APPS_DIR="${XDG_DATA_HOME}/applications"
+APPS_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/applications"
 mkdir -p "${APPS_DIR}"
 
 cat > "${APPS_DIR}/emubox.desktop" << 'EOF'

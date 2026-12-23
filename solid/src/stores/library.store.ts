@@ -1,4 +1,4 @@
-import { createSignal, createMemo } from 'solid-js';
+import { createSignal, createMemo, getOwner, onCleanup } from 'solid-js';
 import type { Game, GameReleaseOption, PlatformId } from '@contracts/game.types';
 import type { IEmuBoxBackend } from '@contracts/backend.types';
 import type { DownloadJob, DownloadSourceOption } from '@contracts/download.types';
@@ -90,6 +90,23 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
   const [loadedPlatforms, setLoadedPlatforms] = createSignal<Set<string>>(new Set());
   const [platformLoading, setPlatformLoading] = createSignal(false);
   const [catalogOffset, setCatalogOffset] = createSignal(200);
+  const loadingPlatforms = new Set<string>();
+  let loadingPlatformCount = 0;
+  let loadingMoreCatalog = false;
+  const pollTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const clearPollTimer = (id: string) => {
+    const timer = pollTimers.get(id);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      pollTimers.delete(id);
+    }
+  };
+  if (getOwner()) {
+    onCleanup(() => {
+      for (const timer of pollTimers.values()) clearTimeout(timer);
+      pollTimers.clear();
+    });
+  }
 
   const mergeFetchedGames = (fetched: Game[]) => {
     const previous = games();
@@ -115,7 +132,9 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
 
   const loadPlatform = async (platformId: string) => {
     if (!platformId || platformId === 'all' || platformId === 'settings' || platformId === 'installed' || platformId === 'favorites') return;
-    if (loadedPlatforms().has(platformId)) return;
+    if (loadedPlatforms().has(platformId) || loadingPlatforms.has(platformId)) return;
+    loadingPlatforms.add(platformId);
+    loadingPlatformCount++;
     setPlatformLoading(true);
     try {
       const platformGames = await backend.getGames({ platform: platformId });
@@ -124,7 +143,9 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
     } catch (error) {
       console.warn(`[Library] Fallo al cargar plataforma ${platformId}:`, error);
     } finally {
-      setPlatformLoading(false);
+      loadingPlatforms.delete(platformId);
+      loadingPlatformCount = Math.max(0, loadingPlatformCount - 1);
+      setPlatformLoading(loadingPlatformCount > 0);
     }
   };
 
@@ -140,6 +161,8 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
   };
 
   const loadMoreCatalog = async () => {
+    if (loadingMoreCatalog) return;
+    loadingMoreCatalog = true;
     const offset = catalogOffset();
     try {
       const nextBatch = await backend.getGames({ limit: 100, offset });
@@ -149,6 +172,8 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
       }
     } catch (error) {
       console.warn('[Library] Fallo al cargar mas catalogo:', error);
+    } finally {
+      loadingMoreCatalog = false;
     }
   };
 
@@ -162,7 +187,7 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
     setLoadError('');
     const operation = Promise.resolve().then(async () => {
       if (preloadedGames !== undefined) return preloadedGames;
-      const base = await backend.getGames({ limit: 200 });
+      const base = await backend.getGames({ limit: Math.max(200, catalogOffset()) });
       const extra = Array.from(loadedPlatforms());
       if (extra.length === 0) return base;
       const results = await Promise.all(extra.map(p => backend.getGames({ platform: p }).catch(() => [])));
@@ -238,11 +263,14 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
     if (downloadingIds().has(gameId)) return;
     setDownloadError(null);
     setDownloadingIds(prev => new Set(prev).add(gameId));
-    const clear = () => setDownloadingIds(prev => {
-      const next = new Set(prev);
-      next.delete(gameId);
-      return next;
-    });
+    const clear = () => {
+      clearPollTimer(gameId);
+      setDownloadingIds(prev => {
+        const next = new Set(prev);
+        next.delete(gameId);
+        return next;
+      });
+    };
     const fail = (error: unknown) => {
       const message = typeof error === 'string' ? error
         : error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
@@ -276,14 +304,19 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
       await refreshJobs();
       if (await finish(job)) return;
       const poll = async () => {
+        pollTimers.delete(gameId);
         try {
           const jobs = await refreshJobs();
-          if (!await finish(jobs.find(current => current.id === job.id))) setTimeout(poll, 2000);
+          if (!await finish(jobs.find(current => current.id === job.id))) {
+            clearPollTimer(gameId);
+            pollTimers.set(gameId, setTimeout(poll, 2000));
+          }
         } catch (error) {
           fail(error);
         }
       };
-      setTimeout(poll, 2000);
+      clearPollTimer(gameId);
+      pollTimers.set(gameId, setTimeout(poll, 2000));
     } catch (error) {
       fail(error);
     }
@@ -301,9 +334,14 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
     },
     controlDownload: async (job: DownloadJob, action: 'pause' | 'resume' | 'cancel') => {
       try {
-        if (action === 'pause') await backend.pauseDownload(job.id);
-        else if (action === 'cancel') await backend.cancelDownload(job.id);
-        else {
+        if (action === 'pause') {
+          clearPollTimer(job.gameId);
+          await backend.pauseDownload(job.id);
+        } else if (action === 'cancel') {
+          clearPollTimer(job.gameId);
+          await backend.cancelDownload(job.id);
+        } else {
+          clearPollTimer(job.gameId);
           setDownloadingIds(previous => { const next = new Set(previous); next.delete(job.gameId); return next; });
           await downloadGame(job.gameId, job.sourceId, job.id);
         }

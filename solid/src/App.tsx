@@ -128,7 +128,7 @@ const NativeApp: Component = () => {
         (e.ctrlKey && e.altKey && e.key.toLowerCase() === "t")
       ) {
         e.preventDefault();
-        backend.exitToLinuxShell();
+        backend.exitToLinuxShell().catch((error) => console.error("[Exit]", error));
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -139,6 +139,7 @@ const NativeApp: Component = () => {
   const {
     handleToggleCurrentSetting,
     handleAdjustCurrentSlider,
+    triggerVibrationTest,
   } = useSettingsController({
     systemStore,
     soundFx,
@@ -223,6 +224,7 @@ const NativeApp: Component = () => {
     const controller = new AbortController();
     let frame: number | undefined;
     const failed = (error: unknown) => {
+      clearTimeout(timer);
       setStartupError(startupErrorMessage(error));
       setStartupFailed(true);
       setStartupHydrating(false);
@@ -425,6 +427,7 @@ const NativeApp: Component = () => {
             soundFx.setEnabled(s.audio.uiSoundEffects);
             systemStore.updateSettings(s);
           }}
+          onTriggerGamepadTest={triggerVibrationTest}
           onBack={() => {
             soundFx.playBack();
             navigationStore.setCurrentSection("library");

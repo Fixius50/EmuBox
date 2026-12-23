@@ -25,6 +25,7 @@ export function useDevelopmentPreview() {
   );
   const [row, setRow] = createSignal(0);
   const [notice, setNotice] = createSignal("");
+  const [vmConnected, setVmConnected] = createSignal(false);
   let libraryController: InputActionListener | null = null;
   let settingsController: InputActionListener | null = null;
 
@@ -63,14 +64,20 @@ export function useDevelopmentPreview() {
   });
 
   onMount(() => {
-    void Promise.all([
-      backend.getGames().then((games) => library.loadGames(games)),
-      system.loadSystemData(),
-    ]).catch(() => setNotice("No se pudo preparar la previsualizacion."));
+    void (async () => {
+      await backend.probeVm();
+      setVmConnected(backend.isVmConnected);
+      await Promise.all([
+        backend.getGames().then((games) => library.loadGames(games)),
+        system.loadSystemData(),
+      ]);
+      setVmConnected(backend.isVmConnected);
+    })().catch(() => setNotice("No se pudo preparar la previsualizacion."));
   });
 
   return {
     backend,
+    vmConnected,
     library,
     system,
     settings,

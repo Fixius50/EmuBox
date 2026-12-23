@@ -6,7 +6,10 @@ export const SettingSwitch: Component<SettingSwitchProps> = (props) => {
   return (
     <div
       class={`setting-card-row ${props.isFocused ? 'focused' : ''}`}
-      onClick={() => props.onChange(!props.checked)}
+      onClick={(e) => {
+        if (e.target instanceof Element && e.target.closest('.console-switch')) return;
+        props.onChange(!props.checked);
+      }}
     >
       <div class="setting-info">
         <span class="setting-title">{props.title}</span>

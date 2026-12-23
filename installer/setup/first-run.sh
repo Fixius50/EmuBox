@@ -32,12 +32,7 @@ if [[ ! -f "${CONFIG_JSON}" ]]; then
     "logs": "/var/log/emubox"
   },
   "display": {
-    "resolution": "1920x1080",
-    "refreshRate": 60,
-    "fullscreen": true,
     "vsync": true,
-    "gamescopeEnabled": true,
-    "gamescopeScaling": "integer",
     "crtShader": "none"
   },
   "audio": {
@@ -58,7 +53,7 @@ if [[ ! -f "${CONFIG_JSON}" ]]; then
       "ps1": "duckstation",
       "ps2": "pcsx2",
       "n64": "mupen64plus",
-      "genesis": "genesis_plus_gx",
+      "genesis": "genesis-plus-gx",
       "gba": "mgba",
       "dreamcast": "flycast",
       "arcade": "fbneo"
@@ -68,8 +63,7 @@ if [[ ! -f "${CONFIG_JSON}" ]]; then
     "locale": "es",
     "theme": "dark-cyber",
     "animations": true,
-    "showFpsOverlay": false,
-    "performanceMode": "high-performance"
+    "showFpsOverlay": false
   }
 }
 EOF

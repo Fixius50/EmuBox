@@ -109,9 +109,13 @@ pub(super) fn command(
             command.arg("--ro-bind").arg(&pair[1]).arg(&pair[1]);
         }
     }
-    mount_managed_config(&mut command, &state, emulator_id)?;
-    session_access(&mut command)?;
     let libretro = policy.arguments.iter().any(|arg| arg == "-L");
+    mount_managed_config(
+        &mut command,
+        &state,
+        if libretro { "retroarch" } else { emulator_id },
+    )?;
+    session_access(&mut command)?;
     if libretro {
         command
             .arg("--ro-bind")
@@ -135,7 +139,13 @@ pub(super) fn command(
         let compositor = trusted_binary(Path::new(sandbox_paths::GAMESCOPE_BINARY))?;
         command.arg(compositor).args(["-f", "--"]);
     }
-    command.arg(&policy.executable).args(&policy.arguments);
+    command.arg(&policy.executable);
+    if emulator_id == "shadps4" {
+        command
+            .arg("--override-root")
+            .arg(sandbox_paths::home_path(sandbox_paths::SHADPS4_CONFIG));
+    }
+    command.args(&policy.arguments);
     if libretro {
         command
             .args([
@@ -146,11 +156,6 @@ pub(super) fn command(
             .arg(sandbox_paths::home_path(sandbox_paths::RETROARCH_SAVE))
             .arg("--savestate")
             .arg(sandbox_paths::home_path(sandbox_paths::RETROARCH_STATE));
-    }
-    if emulator_id == "shadps4" {
-        command
-            .arg("--override-root")
-            .arg(sandbox_paths::home_path(sandbox_paths::SHADPS4_CONFIG));
     }
     command.arg(&content.rom);
     Ok(command)

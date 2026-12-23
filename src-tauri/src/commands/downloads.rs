@@ -44,17 +44,19 @@ fn should_auto_login(event: tauri::webview::PageLoadEvent, url: &tauri::Url, att
 }
 
 #[tauri::command]
-pub fn open_jackett(app: tauri::AppHandle) -> Result<(), EmuBoxError> {
-    if !std::path::Path::new("/opt/jackett/jackett").is_file() {
-        return Err(EmuBoxError::ProcessFailed("Jackett no esta instalado; configura el servicio local desde el terminal".into()));
-    }
-    let address: SocketAddr = "127.0.0.1:9117".parse().expect("Direccion Jackett fija");
-    TcpStream::connect_timeout(&address, Duration::from_millis(500))
-        .map_err(|_| EmuBoxError::ProcessFailed("Jackett local no responde en 127.0.0.1:9117".into()))?;
+pub async fn open_jackett(app: tauri::AppHandle) -> Result<(), EmuBoxError> {
+    let password = super::blocking(|| {
+        if !std::path::Path::new("/opt/jackett/jackett").is_file() {
+            return Err(EmuBoxError::ProcessFailed("Jackett no esta instalado; configura el servicio local desde el terminal".into()));
+        }
+        let address: SocketAddr = "127.0.0.1:9117".parse().expect("Direccion Jackett fija");
+        TcpStream::connect_timeout(&address, Duration::from_millis(500))
+            .map_err(|_| EmuBoxError::ProcessFailed("Jackett local no responde en 127.0.0.1:9117".into()))?;
+        jackett_password()
+    }).await?;
     if let Some(window) = app.get_webview_window("jackett") {
         return window.set_focus().map_err(|error| EmuBoxError::ProcessFailed(error.to_string()));
     }
-    let password = jackett_password()?;
     let attempted = AtomicBool::new(false);
     let url = tauri::Url::parse("http://127.0.0.1:9117")
         .map_err(|error| EmuBoxError::ProcessFailed(error.to_string()))?;
@@ -126,93 +128,93 @@ pub async fn select_jackett_result(
 }
 
 #[tauri::command]
-pub fn import_download_links() -> Result<Vec<DownloadSource>, EmuBoxError> {
-    DownloadService::import_link_file()
+pub async fn import_download_links() -> Result<Vec<DownloadSource>, EmuBoxError> {
+    super::blocking(DownloadService::import_link_file).await
 }
 
 #[tauri::command]
-pub fn import_downloads_from_json(
+pub async fn import_downloads_from_json(
     json_content: String,
 ) -> Result<Vec<DownloadSource>, EmuBoxError> {
-    DownloadService::import_from_json(&json_content)
+    super::blocking(move || DownloadService::import_from_json(&json_content)).await
 }
 
 #[tauri::command]
-pub fn import_downloads_from_url(url: String) -> Result<Vec<DownloadSource>, EmuBoxError> {
-    DownloadService::import_from_url(&url)
+pub async fn import_downloads_from_url(url: String) -> Result<Vec<DownloadSource>, EmuBoxError> {
+    super::blocking(move || DownloadService::import_from_url(&url)).await
 }
 
 #[tauri::command]
-pub fn import_and_start_downloads() -> Result<Vec<DownloadJob>, EmuBoxError> {
-    DownloadService::import_and_start()
+pub async fn import_and_start_downloads() -> Result<Vec<DownloadJob>, EmuBoxError> {
+    super::blocking(DownloadService::import_and_start).await
 }
 
 #[tauri::command]
-pub fn create_download_source(source: DownloadSource) -> Result<DownloadSource, EmuBoxError> {
-    DownloadService::create_source(source)
+pub async fn create_download_source(source: DownloadSource) -> Result<DownloadSource, EmuBoxError> {
+    super::blocking(move || DownloadService::create_source(source)).await
 }
 
 #[tauri::command]
-pub fn create_download_job(request: CreateDownloadRequest) -> Result<DownloadJob, EmuBoxError> {
-    DownloadService::create_job(request)
+pub async fn create_download_job(request: CreateDownloadRequest) -> Result<DownloadJob, EmuBoxError> {
+    super::blocking(move || DownloadService::create_job(request)).await
 }
 
 #[tauri::command]
-pub fn get_download_jobs() -> Result<Vec<DownloadJob>, EmuBoxError> {
-    DownloadService::list_jobs()
+pub async fn get_download_jobs() -> Result<Vec<DownloadJob>, EmuBoxError> {
+    super::blocking(DownloadService::list_jobs).await
 }
 
 #[tauri::command]
-pub fn start_download(id: String) -> Result<DownloadJob, EmuBoxError> {
-    DownloadService::start(id)
+pub async fn start_download(id: String) -> Result<DownloadJob, EmuBoxError> {
+    super::blocking(move || DownloadService::start(id)).await
 }
 
 #[tauri::command]
-pub fn pause_download(id: String) -> Result<DownloadJob, EmuBoxError> {
-    DownloadService::pause(&id)
+pub async fn pause_download(id: String) -> Result<DownloadJob, EmuBoxError> {
+    super::blocking(move || DownloadService::pause(&id)).await
 }
 
 #[tauri::command]
-pub fn resume_download(id: String) -> Result<DownloadJob, EmuBoxError> {
-    DownloadService::resume(id)
+pub async fn resume_download(id: String) -> Result<DownloadJob, EmuBoxError> {
+    super::blocking(move || DownloadService::resume(id)).await
 }
 
 #[tauri::command]
-pub fn cancel_download(id: String) -> Result<DownloadJob, EmuBoxError> {
-    DownloadService::cancel(&id)
+pub async fn cancel_download(id: String) -> Result<DownloadJob, EmuBoxError> {
+    super::blocking(move || DownloadService::cancel(&id)).await
 }
 
 #[tauri::command]
-pub fn delete_cancelled_download(id: String) -> Result<(), EmuBoxError> {
-    crate::services::download_manager::delete_cancelled(&id)
+pub async fn delete_cancelled_download(id: String) -> Result<(), EmuBoxError> {
+    super::blocking(move || crate::services::download_manager::delete_cancelled(&id)).await
 }
 
 #[tauri::command]
-pub fn uninstall_game(game_id: String) -> Result<(), EmuBoxError> {
-    crate::services::download_manager::uninstall(&game_id)
+pub async fn uninstall_game(game_id: String) -> Result<(), EmuBoxError> {
+    super::blocking(move || crate::services::download_manager::uninstall(&game_id)).await
 }
 
 #[tauri::command]
-pub fn get_download_candidates(id: String) -> Result<Vec<String>, EmuBoxError> {
-    crate::services::download_manager::candidates(&id)
+pub async fn get_download_candidates(id: String) -> Result<Vec<String>, EmuBoxError> {
+    super::blocking(move || crate::services::download_manager::candidates(&id)).await
 }
 
 #[tauri::command]
-pub fn select_download_candidate(id: String, path: String) -> Result<DownloadJob, EmuBoxError> {
-    crate::services::download_manager::select_candidate(&id, &path)
+pub async fn select_download_candidate(id: String, path: String) -> Result<DownloadJob, EmuBoxError> {
+    super::blocking(move || crate::services::download_manager::select_candidate(&id, &path)).await
 }
 
 #[tauri::command]
-pub fn get_download_sources(
+pub async fn get_download_sources(
     game_id: String,
 ) -> Result<Vec<crate::services::manifest_service::SourceOption>, EmuBoxError> {
-    DownloadService::list_sources(&game_id)
+    super::blocking(move || DownloadService::list_sources(&game_id)).await
 }
 
 #[tauri::command]
-pub fn download_game(
+pub async fn download_game(
     game_id: String,
     source_id: Option<String>,
 ) -> Result<DownloadJob, EmuBoxError> {
-    DownloadService::download_game_from_source(game_id, source_id)
+    super::blocking(move || DownloadService::download_game_from_source(game_id, source_id)).await
 }

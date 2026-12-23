@@ -122,15 +122,14 @@ export const EmulatorSelectorModal: Component<EmulatorSelectorModalProps> = (
           <Dialog.Content
             class="console-game-blade emulator-selector-blade"
             ref={modalContentRef}
-            onKeyDown={(event) => {
+            onKeyDown={(event: KeyboardEvent) => {
               event.stopPropagation();
-              const action = (
-                {
-                  ArrowDown: "NAV_DOWN",
-                  ArrowUp: "NAV_UP",
-                  Escape: "BUTTON_B",
-                } as const
-              )[event.key];
+              const keyMap: Record<string, InputAction | undefined> = {
+                ArrowDown: "NAV_DOWN",
+                ArrowUp: "NAV_UP",
+                Escape: "BUTTON_B",
+              };
+              const action = keyMap[event.key];
               if (action) {
                 event.preventDefault();
                 controller(action);

@@ -65,7 +65,7 @@ for (const profile of emulatorProfiles) {
   assert.match(source, /RendererPreference::Conservative\s*=>\s*(?:\(\)|return Ok\(\(\)\))/);
   assert.match(source, /managed_config_source\(self\.id\(\)\)/);
 }
-assert.match(sandbox, /mount_managed_config\(&mut command, &state, emulator_id\)/);
+assert.match(sandbox, /mount_managed_config\(\s*&mut command,\s*&state,\s*if libretro \{ "retroarch" \} else \{ emulator_id \},?\s*\)/);
 assert.match(sandbox, /emulators::managed_config\(emulator_id\)/);
 assert.match(sandbox, /--ro-bind/);
 assert.match(sandbox, /canonical_source\.starts_with\(&canonical_root\)/);

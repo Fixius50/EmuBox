@@ -8,7 +8,7 @@
     "resolveJsonModule": true,
     "jsx": "preserve",
     "jsxImportSource": "solid-js",
-    "strict": false,
+    "strict": true,
     "skipLibCheck": true,
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/.emubox-tsbuildinfo",

@@ -92,7 +92,7 @@ export interface SettingsSidebarProps {
 }
 
 export interface SystemTabProps {
-  settings?: SystemSettings;
+  settings?: SystemSettings | null;
   emulators?: Emulator[];
   displayInfo?: DisplayInfo | null;
   isRowFocused: (row: number) => boolean;
@@ -101,7 +101,7 @@ export interface SystemTabProps {
 }
 
 export interface ServicesTabProps {
-  settings?: SystemSettings;
+  settings?: SystemSettings | null;
   backend?: IEmuBoxBackend;
   libraryStore?: import('@stores/library.store').LibraryStore;
   isRowFocused: (row: number) => boolean;
@@ -117,7 +117,7 @@ export interface EmulatorsTabProps {
 }
 
 export interface AudioTabProps {
-  settings?: SystemSettings;
+  settings?: SystemSettings | null;
   backend?: IEmuBoxBackend;
   isRowFocused: (row: number) => boolean;
   onSelectContentArea?: () => void;
@@ -125,7 +125,7 @@ export interface AudioTabProps {
 }
 
 export interface GamepadTabProps {
-  settings?: SystemSettings;
+  settings?: SystemSettings | null;
   isRowFocused: (row: number) => boolean;
   onSelectContentArea?: () => void;
   onUpdateSettings: (updater: (s: SystemSettings) => void) => void;
@@ -135,7 +135,7 @@ export interface GamepadTabProps {
 export interface SettingsViewProps {
   onControllerReady?: (handler: ((action: InputAction) => void) | null) => void;
   onNavigate?: (action: InputAction) => void;
-  settings?: SystemSettings;
+  settings?: SystemSettings | null;
   emulators?: Emulator[];
   storeBackend?: IEmuBoxBackend;
   libraryStore?: import('@stores/library.store').LibraryStore;
@@ -145,5 +145,6 @@ export interface SettingsViewProps {
   onTabChange?: (tab: string) => void;
   onUpdateSettings?: (newSettings: SystemSettings) => void;
   onSelectContentArea?: () => void;
+  onTriggerGamepadTest?: (padIndex: number) => void;
   onBack?: () => void;
 }

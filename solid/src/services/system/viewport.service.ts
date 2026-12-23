@@ -1,4 +1,4 @@
-import { createSignal, createMemo } from 'solid-js';
+import { createSignal } from 'solid-js';
 
 export interface ViewportState {
   width: number;
@@ -13,6 +13,12 @@ export class ViewportService {
   private heightSignal = createSignal<number>(typeof window !== 'undefined' ? window.innerHeight : 1080);
   private resizeObserver: ResizeObserver | null = null;
   private initialized = false;
+  private handleCustomResize = (e: Event) => {
+    const detail = (e as CustomEvent<{ width: number; height: number }>).detail;
+    if (detail && detail.width > 0 && detail.height > 0) {
+      this.updateDimensions(detail.width, detail.height);
+    }
+  };
 
   constructor() {
     if (ViewportService.instance) {
@@ -25,6 +31,8 @@ export class ViewportService {
   public static getInstance(): ViewportService {
     if (!ViewportService.instance) {
       ViewportService.instance = new ViewportService();
+    } else if (!ViewportService.instance.initialized) {
+      ViewportService.instance.init();
     }
     return ViewportService.instance;
   }
@@ -38,17 +46,17 @@ export class ViewportService {
   }
 
   public get aspectRatio(): () => number {
-    return createMemo(() => {
+    return () => {
       const h = this.heightSignal[0]();
       return h > 0 ? this.widthSignal[0]() / h : 16 / 9;
-    });
+    };
   }
 
   public get scaleFactor(): () => number {
-    return createMemo(() => {
+    return () => {
       const w = this.widthSignal[0]();
       return Math.min(Math.max(w / 1920, 0.65), 2.5);
-    });
+    };
   }
 
   public updateDimensions(newWidth: number, newHeight: number) {
@@ -108,11 +116,7 @@ export class ViewportService {
     }
 
     // 4. Custom window event for IPC triggers
-    window.addEventListener('emubox-resize', ((e: CustomEvent<{ width: number; height: number }>) => {
-      if (e.detail && e.detail.width > 0 && e.detail.height > 0) {
-        this.updateDimensions(e.detail.width, e.detail.height);
-      }
-    }) as EventListener);
+    window.addEventListener('emubox-resize', this.handleCustomResize);
 
     // Initial pass
     this.handleResize();
@@ -121,6 +125,7 @@ export class ViewportService {
   public destroy() {
     if (typeof window === 'undefined') return;
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('emubox-resize', this.handleCustomResize);
     if (window.visualViewport) {
       window.visualViewport.removeEventListener('resize', this.handleResize);
     }

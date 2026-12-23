@@ -221,7 +221,8 @@ impl ProcessService {
             .lock()
             .map_err(|error| launch_policy::failure(error.to_string()))?;
         if let Some(running) = current.as_mut() {
-            Self::terminate(running)?;
+            let status = Self::terminate(running)?;
+            Self::record_exit(&running.info, status);
         }
         *current = None;
         Ok(())
@@ -274,27 +275,27 @@ impl ProcessService {
             .ok_or_else(|| {
                 launch_policy::failure("Solo se puede detener el sandbox de juego activo")
             })?;
-        Self::terminate(running)?;
+        let status = Self::terminate(running)?;
+        Self::record_exit(&running.info, status);
         *current = None;
         Ok(true)
     }
 
-    fn terminate(running: &mut RunningGame) -> Result<(), EmuBoxError> {
-        if running
+    fn terminate(running: &mut RunningGame) -> Result<std::process::ExitStatus, EmuBoxError> {
+        if let Some(status) = running
             .child
             .try_wait()
             .map_err(|error| launch_policy::failure(error.to_string()))?
-            .is_none()
         {
-            running
-                .child
-                .kill()
-                .map_err(|error| launch_policy::failure(error.to_string()))?;
+            return Ok(status);
         }
         running
             .child
-            .wait()
+            .kill()
             .map_err(|error| launch_policy::failure(error.to_string()))?;
-        Ok(())
+        running
+            .child
+            .wait()
+            .map_err(|error| launch_policy::failure(error.to_string()))
     }
 }

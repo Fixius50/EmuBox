@@ -45,10 +45,11 @@ fi
 # 2. Localizar binario ejecutable
 EMUBOX_BIN="$ROOT_DIR/bin/emubox"
 if [[ ! -x "${EMUBOX_BIN}" ]]; then
+  RELEASE_TARGET="$(get_emubox_target "$(get_emubox_architecture)")"
   if [[ -x "${ROOT_DIR}/src-tauri/target/release/emubox" ]]; then
     EMUBOX_BIN="${ROOT_DIR}/src-tauri/target/release/emubox"
-  elif [[ -x "${ROOT_DIR}/bin/emubox" ]]; then
-    EMUBOX_BIN="${ROOT_DIR}/bin/emubox"
+  elif [[ -x "${ROOT_DIR}/src-tauri/target/${RELEASE_TARGET}/release/emubox" ]]; then
+    EMUBOX_BIN="${ROOT_DIR}/src-tauri/target/${RELEASE_TARGET}/release/emubox"
   else
     echo "[ERROR] No se encontró el binario compilado de EmuBox." >&2
     echo "Por favor, compila primero con: bash scripts/build.sh" >&2
@@ -82,14 +83,6 @@ if [[ -n "${WAYLAND_DISPLAY:-}" || -n "${DISPLAY:-}" ]]; then
   exec "${EMUBOX_BIN}" "$@"
 fi
 
-# Iniciar sincronizador reactivo de resolución DRM en segundo plano si existe cage
-SYNC_PID=""
-if [[ -f "${SCRIPT_DIR}/emubox-drm-sync.sh" && -x "$(command -v cage 2>/dev/null || true)" ]]; then
-  bash "${SCRIPT_DIR}/emubox-drm-sync.sh" >/dev/null &
-  SYNC_PID=$!
-  trap '[[ -n "${SYNC_PID:-}" ]] && kill -TERM "$SYNC_PID" 2>/dev/null || true' EXIT INT TERM
-fi
-
 DBUS_RUN=""
 if command -v dbus-run-session >/dev/null 2>&1 && [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
   DBUS_RUN="dbus-run-session"
@@ -106,6 +99,12 @@ if [[ "$EMUBOX_COMPOSITOR" == gamescope ]]; then
 
 # 2. Cage: OpenGL acelerado disponible o CPU cuando no se detecta aceleracion
 elif [[ "$EMUBOX_COMPOSITOR" == cage ]]; then
+  SYNC_PID=""
+  if [[ -f "${SCRIPT_DIR}/emubox-drm-sync.sh" && -x "$(command -v cage 2>/dev/null || true)" ]]; then
+    bash "${SCRIPT_DIR}/emubox-drm-sync.sh" >/dev/null &
+    SYNC_PID=$!
+    trap '[[ -n "${SYNC_PID:-}" ]] && kill -TERM "$SYNC_PID" 2>/dev/null || true' EXIT INT TERM
+  fi
   if [[ "$GRAPHICS_OPERATIONAL_BACKEND" == opengl ]]; then export WLR_RENDERER=gles2; fi
   configure_emubox_cursor "$GPU_DRIVER"
   configure_emubox_presentation "$GPU_DRIVER"
@@ -115,9 +114,9 @@ elif [[ "$EMUBOX_COMPOSITOR" == cage ]]; then
   echo "[EmuBox] presentation: renderer=${WLR_RENDERER:-auto} damage=${WLR_SCENE_DEBUG_DAMAGE:-partial} disableDirectScanout=${WLR_SCENE_DISABLE_DIRECT_SCANOUT:-0} webkitDmabufDisabled=${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"
   echo "[EmuBox] Iniciando con Cage (backend=$GRAPHICS_BACKEND)..."
   if [[ -n "${DBUS_RUN}" ]]; then
-    exec dbus-run-session "${CAGE_COMMAND[@]}" -- "${EMUBOX_BIN}" "$@"
+    dbus-run-session "${CAGE_COMMAND[@]}" -- "${EMUBOX_BIN}" "$@"
   else
-    exec "${CAGE_COMMAND[@]}" -- "${EMUBOX_BIN}" "$@"
+    "${CAGE_COMMAND[@]}" -- "${EMUBOX_BIN}" "$@"
   fi
 
 # 3. FALLBACK DIRECTO

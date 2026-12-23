@@ -27,19 +27,19 @@ export class KeyboardProvider implements IInputProvider {
     'S': 'NAV_DOWN',
 
     'ArrowLeft': 'NAV_LEFT',
+    'KeyA': 'NAV_LEFT',
+    'a': 'NAV_LEFT',
+    'A': 'NAV_LEFT',
 
     'ArrowRight': 'NAV_RIGHT',
     'KeyD': 'NAV_RIGHT',
     'd': 'NAV_RIGHT',
     'D': 'NAV_RIGHT',
 
-    // Primary Action [A] (Enter, Space, A, Z, J)
+    // Primary Action [A] (Enter, Space, Z, J)
     'Enter': 'BUTTON_A',
     'Space': 'BUTTON_A',
     ' ': 'BUTTON_A',
-    'KeyA': 'BUTTON_A',
-    'a': 'BUTTON_A',
-    'A': 'BUTTON_A',
     'KeyZ': 'BUTTON_A',
     'z': 'BUTTON_A',
     'Z': 'BUTTON_A',
@@ -135,6 +135,15 @@ export class KeyboardProvider implements IInputProvider {
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
+    const target = e.target;
+    const isEditable =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      (target instanceof HTMLElement && target.isContentEditable);
+    if (isEditable && e.key !== 'Escape') {
+      return;
+    }
     const action = this.keyMap[e.code] || this.keyMap[e.key];
     if (action) {
       // Prevent default browser scrolling on arrow keys and space

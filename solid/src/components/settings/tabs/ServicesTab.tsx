@@ -16,10 +16,20 @@ export const ServicesTab: Component<ServicesTabProps> = (props) => {
   const [jobs, { refetch }] = createResource(async () => props.backend?.getDownloadJobs() ?? []);
   const [jobBusy, setJobBusy] = createSignal<string | null>(null);
   const [jobError, setJobError] = createSignal('');
+  const [confirmDeleteId, setConfirmDeleteId] = createSignal<string | null>(null);
+  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
+  const clearConfirm = () => {
+    clearTimeout(confirmTimer);
+    confirmTimer = undefined;
+    setConfirmDeleteId(null);
+  };
   const torrents = () => (jobs() ?? []).filter(job => job.provider === 'bittorrent');
   onMount(() => {
     const timer = setInterval(() => { if (props.backend) void refetch(); }, 3000);
-    onCleanup(() => clearInterval(timer));
+    onCleanup(() => {
+      clearInterval(timer);
+      clearTimeout(confirmTimer);
+    });
   });
   const controlJob = async (job: DownloadJob, action: 'pause' | 'resume' | 'cancel') => {
     if (!props.backend || jobBusy()) return;
@@ -44,7 +54,16 @@ export const ServicesTab: Component<ServicesTabProps> = (props) => {
   };
   const cancelledJob = async (job: DownloadJob, action: 'retry' | 'delete') => {
     if (!props.libraryStore || jobBusy() || job.status !== 'cancelled') return;
-    if (action === 'delete' && !window.confirm(`¿Borrar el trabajo cancelado de ${job.gameId} y sus archivos temporales?`)) return;
+    if (action === 'delete') {
+      if (confirmDeleteId() !== job.id) {
+        clearTimeout(confirmTimer);
+        setConfirmDeleteId(job.id);
+        setJobError('Pulsa de nuevo en Borrar para confirmar la eliminación del trabajo y sus archivos temporales.');
+        confirmTimer = setTimeout(clearConfirm, 5000);
+        return;
+      }
+      clearConfirm();
+    }
     setJobBusy(job.id);
     setJobError('');
     try {
@@ -137,7 +156,15 @@ export const ServicesTab: Component<ServicesTabProps> = (props) => {
                 </Show>
                 <Show when={job.status === 'cancelled' && props.libraryStore}>
                   <button title="Reintentar descarga" aria-label={`Reintentar ${job.gameId}`} disabled={Boolean(jobBusy())} onClick={() => void cancelledJob(job, 'retry')}><RotateCw size={18} /></button>
-                  <button title="Borrar trabajo cancelado" aria-label={`Borrar ${job.gameId}`} disabled={Boolean(jobBusy())} onClick={() => void cancelledJob(job, 'delete')}><Trash2 size={18} /></button>
+                  <button
+                    title={confirmDeleteId() === job.id ? 'Confirmar borrado' : 'Borrar trabajo cancelado'}
+                    aria-label={confirmDeleteId() === job.id ? `Confirmar borrado de ${job.gameId}` : `Borrar ${job.gameId}`}
+                    classList={{ 'is-confirming': confirmDeleteId() === job.id }}
+                    disabled={Boolean(jobBusy())}
+                    onClick={() => void cancelledJob(job, 'delete')}
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </Show>
               </div>
             </div>

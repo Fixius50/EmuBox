@@ -13,7 +13,7 @@ export default function DevelopmentPreview() {
         <FlaskConical size={16} aria-hidden="true" />
         <strong>DESARROLLO</strong>
         <Show
-          when={preview.backend.isVmConnected}
+          when={preview.vmConnected()}
           fallback={
             <span>Datos de ejemplo. Solo en memoria. Sin servicios nativos.</span>
           }
@@ -53,7 +53,7 @@ export default function DevelopmentPreview() {
                 if (job) void preview.library.controlDownload(job, "cancel");
                 return;
               }
-              if (preview.backend.isVmConnected) {
+              if (preview.vmConnected()) {
                 preview.setNotice(
                   `Enviando orden de ejecución para "${game.title}" a la pantalla de la VM...`,
                 );
@@ -106,6 +106,7 @@ export default function DevelopmentPreview() {
                 onSelectContentArea={preview.selectContent}
                 onTabChange={preview.changeTab}
                 onUpdateSettings={preview.updateSettings}
+                onTriggerGamepadTest={preview.settings.triggerVibrationTest}
                 onBack={preview.back}
               />
             }

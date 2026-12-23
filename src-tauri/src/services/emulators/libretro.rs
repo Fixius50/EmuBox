@@ -93,6 +93,12 @@ pub fn profiles() -> Vec<Box<dyn EmulatorProfile>> {
             platforms: &["arcade"],
             arguments: &["-f", "-L", "fbneo_libretro.so"],
         }),
+        Box::new(LibretroProfile {
+            id: "nestopia",
+            name: "Nestopia (Libretro)",
+            platforms: &["nes"],
+            arguments: &["-f", "-L", "nestopia_libretro.so"],
+        }),
     ]
 }
 

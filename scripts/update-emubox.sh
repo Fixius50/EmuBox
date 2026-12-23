@@ -22,11 +22,15 @@ EMUBOX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG_FILE="${EMUBOX_LOG_DIR:-/var/log/emubox}/update.log"
 BRANCH="main"
 VERBOSE="${VERBOSE:-0}"
+AUTO_STARTUP=0
 for arg in "$@"; do
   case "$arg" in
     -v|--verbose)
       VERBOSE=1
       export VERBOSE=1
+      ;;
+    --auto-startup)
+      AUTO_STARTUP=1
       ;;
   esac
 done
@@ -65,12 +69,12 @@ cd "${EMUBOX_DIR}"
 
 # 1. Comprobar si hay cambios locales sin commitear
 echo "[1/5] Verificando estado del árbol de trabajo local..."
-if [[ "${1:-}" == "--auto-startup" ]]; then
-  git checkout -- reports/ 2>/dev/null || true
+if [[ "$AUTO_STARTUP" -eq 1 ]]; then
+  git checkout -- reports/ src-tauri/Cargo.lock 2>/dev/null || true
 fi
 if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
   echo "[AVISO] Existen modificaciones locales no confirmadas en ${EMUBOX_DIR}."
-  if [[ "${1:-}" == "--auto-startup" ]]; then
+  if [[ "$AUTO_STARTUP" -eq 1 ]]; then
     echo "[INFO] Modo auto-startup: omitiendo actualización automática para preservar cambios locales."
     exit 0
   fi
@@ -87,7 +91,7 @@ fi
 
 if ! git fetch "${GIT_VERBOSE_FLAGS[@]}" origin "${BRANCH}"; then
   echo "[ERROR] No se pudo conectar con el repositorio remoto. Verifica la conexión de red." >&2
-  if [[ "${1:-}" == "--auto-startup" ]]; then
+  if [[ "$AUTO_STARTUP" -eq 1 ]]; then
     echo "[INFO] Modo auto-startup: sin conexión a GitHub; continuando con arranque normal."
     exit 0
   fi
@@ -151,10 +155,14 @@ if ! bash "${EMUBOX_DIR}/scripts/build.sh" "${BUILD_ARGS[@]}"; then
   echo "[SEGURIDAD] La sesión activa continuará ejecutando la versión estable previa." >&2
   echo "[LOGS] Revisa los detalles del fallo en: ${LOG_FILE}" >&2
   echo "======================================================================" >&2
+  git reset --hard "$LOCAL_COMMIT" || true
   exit 1
 fi
 validate_emubox_binary "$EMUBOX_DIR/bin/emubox" "$BUILD_ARCH"
 RESTORE_BINARY=false
+if [[ "$AUTO_STARTUP" -eq 1 ]]; then
+  git checkout -- src-tauri/Cargo.lock 2>/dev/null || true
+fi
 
 # 4. Sincronizar scripts de arranque y sesión
 echo "[5/5] Sincronizando lanzadores de consola y entorno..."
@@ -163,7 +171,11 @@ if [[ -f "${EMUBOX_DIR}/scripts/setup-autostart.sh" ]]; then
   if [[ "$EUID" -eq 0 ]]; then
     bash "${EMUBOX_DIR}/scripts/setup-autostart.sh"
   elif command -v sudo >/dev/null 2>&1; then
-    sudo bash "${EMUBOX_DIR}/scripts/setup-autostart.sh" || true
+    if [[ "$AUTO_STARTUP" -eq 1 ]]; then
+      sudo -n bash "${EMUBOX_DIR}/scripts/setup-autostart.sh" || true
+    else
+      sudo bash "${EMUBOX_DIR}/scripts/setup-autostart.sh" || true
+    fi
   fi
 fi
 
@@ -172,7 +184,7 @@ echo -e "\033[1;32m[ÉXITO] EmuBox actualizado y compilado correctamente: ${REMO
 echo "======================================================================"
 
 # 5. Reinicio de sesión de consola controlado
-if systemctl is-active --quiet getty@tty1 2>/dev/null; then
+if [[ "$AUTO_STARTUP" -ne 1 ]] && systemctl is-active --quiet getty@tty1 2>/dev/null; then
   echo "[INFO] Reiniciando sesión de consola en TTY1 para desplegar la nueva versión..."
   if [[ "$EUID" -eq 0 ]]; then
     systemctl restart getty@tty1 || true

@@ -51,23 +51,35 @@ pub async fn save_settings(settings: SystemSettings) -> Result<bool, EmuBoxError
 }
 
 #[tauri::command]
-pub fn system_shutdown() -> Result<(), EmuBoxError> {
-    crate::services::power_service::execute(crate::models::system::PowerAction::Shutdown)
+pub async fn system_shutdown() -> Result<(), EmuBoxError> {
+    super::blocking(|| {
+        crate::services::power_service::execute(crate::models::system::PowerAction::Shutdown)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn system_restart() -> Result<(), EmuBoxError> {
-    crate::services::power_service::execute(crate::models::system::PowerAction::Restart)
+pub async fn system_restart() -> Result<(), EmuBoxError> {
+    super::blocking(|| {
+        crate::services::power_service::execute(crate::models::system::PowerAction::Restart)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn system_sleep() -> Result<(), EmuBoxError> {
-    crate::services::power_service::execute(crate::models::system::PowerAction::Sleep)
+pub async fn system_sleep() -> Result<(), EmuBoxError> {
+    super::blocking(|| {
+        crate::services::power_service::execute(crate::models::system::PowerAction::Sleep)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn system_logout() -> Result<(), EmuBoxError> {
-    crate::services::power_service::execute(crate::models::system::PowerAction::Logout)
+pub async fn system_logout() -> Result<(), EmuBoxError> {
+    super::blocking(|| {
+        crate::services::power_service::execute(crate::models::system::PowerAction::Logout)
+    })
+    .await
 }
 
 #[tauri::command]

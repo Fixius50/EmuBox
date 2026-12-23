@@ -57,7 +57,10 @@ pub(super) fn start_authorization() -> Result<(), EmuBoxError> {
 pub(super) fn complete_authorization(steam_id: String, api_key: String) -> Result<(), EmuBoxError> {
     let root = steam_root()?;
     private_dir(&root)?;
-    if !steam_id.chars().all(|character| character.is_ascii_digit()) || api_key.trim().is_empty() {
+    if steam_id.is_empty()
+        || !steam_id.chars().all(|character| character.is_ascii_digit())
+        || api_key.trim().is_empty()
+    {
         return Err(EmuBoxError::InvalidConfiguration(
             "Datos Steam invalidos".into(),
         ));
@@ -194,6 +197,7 @@ fn credentials(root: &Path) -> Result<Credentials, EmuBoxError> {
     })?)
     .map_err(|_| EmuBoxError::ProcessFailed("Credenciales Steam invalidas".into()))?;
     if credentials.api_key.trim().is_empty()
+        || credentials.steam_id.is_empty()
         || !credentials
             .steam_id
             .chars()

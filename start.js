@@ -107,11 +107,11 @@ function showMenu() {
   clearScreen();
   console.log(cyan(bold(`
   ===================================================================
-     🎮  EMUBOX CONSOLE LAUNCHER (SOLIDJS 1.9 + KOBALTE)  🎮
+     EMUBOX CONSOLE LAUNCHER (SOLIDJS 1.9 + KOBALTE)
   ===================================================================
   `)));
   console.log(`  ${green(bold('[1]'))} ${bold('Iniciar EmuBox Modo Desarrollo')}  ${dim('(Vite http://localhost:3001 - HMR)')}`);
-  console.log(`  ${magenta(bold('[2]'))} ${bold('Ejecutar Tests y Verificación')}   ${dim('(npm run verify - 47 tests, tipos, lint, arquitectura)')}`);
+  console.log(`  ${magenta(bold('[2]'))} ${bold('Ejecutar Tests y Verificación')}   ${dim('(npm run verify - 48 tests, tipos, lint, arquitectura)')}`);
   console.log(`  ${yellow(bold('[3]'))} ${bold('Compilar EmuBox Completo (Prod)')} ${dim('(Frontend SolidJS + Binario Tauri Release)')}\n`);
 
   console.log(`  ${dim('[0]')} ${dim('Salir (o presiona Ctrl+C / Esc)')}\n`);

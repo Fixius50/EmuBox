@@ -177,18 +177,17 @@ pub fn save_config(config: EmuBoxConfig) -> Result<(), EmuBoxError> {
     let config: EmuBoxConfig = serde_json::from_value(value)
         .map_err(|error| EmuBoxError::InvalidConfiguration(error.to_string()))?;
 
-    if let Ok(conn) = DatabaseService::get_connection() {
-        conn.execute(
-            "INSERT INTO app_settings_kv (key, value_json, updated_at) VALUES ('config', ?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
-            params![
-                serde_json::to_string(&config)
-                    .map_err(|e| EmuBoxError::InvalidConfiguration(e.to_string()))?,
-                now_secs()
-            ],
-        )
-        .map_err(|e| EmuBoxError::StorageUnavailable(e.to_string()))?;
-    }
+    let conn = DatabaseService::get_connection()?;
+    conn.execute(
+        "INSERT INTO app_settings_kv (key, value_json, updated_at) VALUES ('config', ?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+        params![
+            serde_json::to_string(&config)
+                .map_err(|e| EmuBoxError::InvalidConfiguration(e.to_string()))?,
+            now_secs()
+        ],
+    )
+    .map_err(|e| EmuBoxError::StorageUnavailable(e.to_string()))?;
 
     let _ = write_json(Path::new(&paths::config_file()), &config);
     Ok(())
@@ -257,18 +256,17 @@ pub fn save_settings(settings: SystemSettings) -> Result<bool, EmuBoxError> {
     let settings: SystemSettings = serde_json::from_value(value)
         .map_err(|error| EmuBoxError::InvalidConfiguration(error.to_string()))?;
 
-    if let Ok(conn) = DatabaseService::get_connection() {
-        conn.execute(
-            "INSERT INTO app_settings_kv (key, value_json, updated_at) VALUES ('settings', ?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
-            params![
-                serde_json::to_string(&settings)
-                    .map_err(|e| EmuBoxError::InvalidConfiguration(e.to_string()))?,
-                now_secs()
-            ],
-        )
-        .map_err(|e| EmuBoxError::StorageUnavailable(e.to_string()))?;
-    }
+    let conn = DatabaseService::get_connection()?;
+    conn.execute(
+        "INSERT INTO app_settings_kv (key, value_json, updated_at) VALUES ('settings', ?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+        params![
+            serde_json::to_string(&settings)
+                .map_err(|e| EmuBoxError::InvalidConfiguration(e.to_string()))?,
+            now_secs()
+        ],
+    )
+    .map_err(|e| EmuBoxError::StorageUnavailable(e.to_string()))?;
 
     let _ = write_json(Path::new(&paths::settings_file()), &settings);
     Ok(true)

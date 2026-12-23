@@ -3,3 +3,8 @@ dist
 build
 target
 bin
+reports/
+solid/dist/
+src-tauri/target/
+*.patch
+.env*

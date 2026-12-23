@@ -180,10 +180,10 @@ export class SpatialNavigatorService {
   }
 
   private isInDirection(from: SpatialRect, to: SpatialRect, dir: NavDirection): boolean {
-    const fromCenterX = from.left + from.width / 2;
-    const fromCenterY = from.top + from.height / 2;
-    const toCenterX = to.left + to.width / 2;
-    const toCenterY = to.top + to.height / 2;
+    const fromCenterX = (from.left ?? from.x ?? 0) + from.width / 2;
+    const fromCenterY = (from.top ?? from.y ?? 0) + from.height / 2;
+    const toCenterX = (to.left ?? to.x ?? 0) + to.width / 2;
+    const toCenterY = (to.top ?? to.y ?? 0) + to.height / 2;
 
     const norm = this.normalizeDir(dir);
 
@@ -196,10 +196,10 @@ export class SpatialNavigatorService {
   }
 
   private calculateEuclideanScore(from: SpatialRect, to: SpatialRect, dir: NavDirection): number {
-    const fromCenterX = from.left + from.width / 2;
-    const fromCenterY = from.top + from.height / 2;
-    const toCenterX = to.left + to.width / 2;
-    const toCenterY = to.top + to.height / 2;
+    const fromCenterX = (from.left ?? from.x ?? 0) + from.width / 2;
+    const fromCenterY = (from.top ?? from.y ?? 0) + from.height / 2;
+    const toCenterX = (to.left ?? to.x ?? 0) + to.width / 2;
+    const toCenterY = (to.top ?? to.y ?? 0) + to.height / 2;
 
     const dx = toCenterX - fromCenterX;
     const dy = toCenterY - fromCenterY;

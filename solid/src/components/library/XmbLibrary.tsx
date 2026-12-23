@@ -50,7 +50,8 @@ export function XmbLibrary(props: XmbLibraryProps) {
     position,
     query,
     clock,
-    coverFailed,
+    isCoverFailed,
+    markCoverFailed,
     virtualKeyboardOpen,
     virtualKeyboardIndex,
     virtualKeyboardKeys,
@@ -75,7 +76,6 @@ export function XmbLibrary(props: XmbLibraryProps) {
     onSearchKeyDown,
     bindSearchInput,
     bindDetailPanel,
-    onCoverError,
   } = useXmbLibrary(props);
 
   return (
@@ -102,10 +102,14 @@ export function XmbLibrary(props: XmbLibraryProps) {
           return;
         }
         if (position().expanded && selectedGame()) {
-          if (event.key === "Delete") {
+          const target = event.target;
+          const inEditable =
+            target instanceof HTMLInputElement ||
+            target instanceof HTMLTextAreaElement ||
+            target instanceof HTMLSelectElement ||
+            (target instanceof HTMLElement && target.isContentEditable);
+          if (event.key === "Delete" && !inEditable) {
             props.onUninstall?.(selectedGame()!.id);
-          } else if (event.key === "f" || event.key === "F") {
-            props.onFavorite(selectedGame()!.id);
           }
         }
       }}
@@ -289,7 +293,10 @@ export function XmbLibrary(props: XmbLibraryProps) {
                         onClick={() => chooseRow(rowNumber)}
                       >
                         <Show
-                          when={entry()?.games[0]?.coverImage && !coverFailed()}
+                          when={
+                            entry()?.games[0]?.coverImage &&
+                            !isCoverFailed(entry()?.games[0]?.coverImage)
+                          }
                           fallback={
                             entry()?.games[0]?.platform ? (
                               <ConsoleHardwareVisual
@@ -306,7 +313,9 @@ export function XmbLibrary(props: XmbLibraryProps) {
                             alt=""
                             loading="lazy"
                             decoding="async"
-                            onError={onCoverError}
+                            onError={() =>
+                              markCoverFailed(entry()?.games[0]?.coverImage)
+                            }
                           />
                         </Show>
                       </button>
@@ -608,7 +617,7 @@ export function XmbLibrary(props: XmbLibraryProps) {
                     title="Desinstalar juego (Supr / Del)"
                     onClick={() => props.onUninstall?.(game().id)}
                   >
-                    <KeyBadge gamepad="(X)" kbd="Supr" variant="danger" />
+                    <KeyBadge kbd="Supr" variant="danger" />
                     <Trash2 size={16} />
                     <span>Desinstalar</span>
                   </button>
@@ -616,12 +625,12 @@ export function XmbLibrary(props: XmbLibraryProps) {
 
                 <button
                   class="xmb-case-btn-fav"
-                  title="Alternar favorito (Y / F)"
+                  title="Alternar favorito (X / F)"
                   aria-label="Alternar favorito"
                   aria-pressed={game().favorite}
                   onClick={() => props.onFavorite(game().id)}
                 >
-                  <KeyBadge gamepad="(Y)" kbd="F" variant="gold" />
+                  <KeyBadge gamepad="(X)" kbd="F" variant="gold" />
                   <Heart
                     size={18}
                     fill={game().favorite ? "currentColor" : "none"}
@@ -632,9 +641,9 @@ export function XmbLibrary(props: XmbLibraryProps) {
           </>
         )}
       </Show>
-      <Show when={props.error}>
+      <Show when={props.error || props.loadError}>
         <div class="xmb-error" role="alert">
-          {props.error?.message}
+          {props.error?.message || props.loadError}
         </div>
       </Show>
       <footer class="xmb-bottom">

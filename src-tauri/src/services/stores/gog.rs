@@ -178,9 +178,18 @@ fn credentials(root: &Path) -> Result<Credentials, EmuBoxError> {
         .and_then(Value::as_str)
         .filter(|value| !value.is_empty())
         .ok_or_else(|| EmuBoxError::ProcessFailed("GOG no tiene una sesion valida".into()))?;
-    let user_id = value.get("user_id").and_then(value_string).ok_or_else(|| {
-        EmuBoxError::ProcessFailed("GOG no proporciono identidad de cuenta".into())
-    })?;
+    let user_id = value
+        .get("user_id")
+        .and_then(value_string)
+        .filter(|id| {
+            !id.is_empty()
+                && id
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+        })
+        .ok_or_else(|| {
+            EmuBoxError::ProcessFailed("GOG no proporciono identidad de cuenta valida".into())
+        })?;
     Ok(Credentials {
         access_token: access_token.into(),
         user_id,
@@ -193,7 +202,9 @@ fn private_python(
     input: &str,
     message: &str,
 ) -> Result<(), EmuBoxError> {
-    let mut child = Command::new(root.join("runtime/bin/python"))
+    let mut child = Command::new("/usr/bin/timeout")
+        .args(["--kill-after=1s", "60s"])
+        .arg(root.join("runtime/bin/python"))
         .args(["-c", script])
         .env("HOME", root.join("home"))
         .env("GOGDL_CONFIG_PATH", root.join("config"))

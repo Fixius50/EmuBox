@@ -44,7 +44,11 @@ log_step "Comprobando e instalando paquetes necesarios..."
 install_packages_if_missing "${REQUIRED_PACKAGES[@]}"
 install_packages_if_missing libarchive cabextract innoextract unshield bubblewrap util-linux
 if [[ "$(uname -m)" == x86_64 ]]; then
-  install_packages_if_missing wine
+  if pacman -Si wine >/dev/null 2>&1; then
+    install_packages_if_missing wine
+  else
+    log_warn "Paquete wine omitido: habilita [multilib] en /etc/pacman.conf si deseas ejecutar juegos de Windows."
+  fi
 fi
 install_optional_packages gamescope vulkan-tools qbittorrent-nox
 install_optional_packages libretro-snes9x libretro-mupen64plus-next libretro-genesis-plus-gx mgba-qt ppsspp gamemode mangohud

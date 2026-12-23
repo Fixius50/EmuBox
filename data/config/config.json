@@ -30,7 +30,7 @@
       "ps1": "duckstation",
       "ps2": "pcsx2",
       "n64": "mupen64plus",
-      "genesis": "genesis_plus_gx",
+      "genesis": "genesis-plus-gx",
       "gba": "mgba",
       "dreamcast": "flycast",
       "arcade": "fbneo",

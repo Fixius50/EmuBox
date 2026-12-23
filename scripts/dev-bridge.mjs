@@ -3,10 +3,13 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 9191;
+const HOST = process.env.HOST || '127.0.0.1';
+const DEV_ORIGIN = process.env.DEV_ORIGIN || 'http://localhost:3001';
+const MAX_BODY_BYTES = 65536;
 
 // Path to sqlite db
 const dbCandidates = [
@@ -32,7 +35,7 @@ for (const p of dbCandidates) {
 
 const server = http.createServer((req, res) => {
   // CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', DEV_ORIGIN);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -161,19 +164,32 @@ const server = http.createServer((req, res) => {
 
   if (url.pathname === '/api/launch' && req.method === 'POST') {
     let body = '';
-    req.on('data', chunk => { body += chunk; });
+    let bytes = 0;
+    let aborted = false;
+    req.on('data', chunk => {
+      if (aborted) return;
+      bytes += chunk.length;
+      if (bytes > MAX_BODY_BYTES) {
+        aborted = true;
+        res.writeHead(413, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Cuerpo de peticion demasiado grande' }));
+        req.destroy();
+        return;
+      }
+      body += chunk;
+    });
     req.on('end', () => {
+      if (aborted) return;
       try {
         const { gameId, emulatorId } = JSON.parse(body || '{}');
-        if (!gameId) {
+        if (typeof gameId !== 'string' || !/^[a-zA-Z0-9._-]{1,128}$/.test(gameId)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Falta gameId' }));
+          res.end(JSON.stringify({ error: 'gameId invalido' }));
           return;
         }
         console.log(`[DevBridge] Solicitud de lanzamiento de juego en la MV: ${gameId} (emulador: ${emulatorId || 'auto'})`);
         if (process.platform === 'linux') {
-          const cmd = `/usr/local/bin/emubox-session launch "${gameId}"`;
-          exec(cmd, (error) => {
+          execFile('/usr/local/bin/emubox-session', ['launch', gameId], (error) => {
             if (error) console.error(`[DevBridge] Error al lanzar en consola: ${error.message}`);
           });
         }
@@ -195,10 +211,9 @@ const server = http.createServer((req, res) => {
   res.end(JSON.stringify({ error: 'Ruta no encontrada' }));
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, HOST, () => {
   console.log(`======================================================================`);
-  console.log(`🎮 [EmuBox Dev Bridge] Servidor de desarrollo activo en http://0.0.0.0:${PORT}`);
+  console.log(`[EmuBox Dev Bridge] Servidor de desarrollo activo en http://${HOST}:${PORT}`);
   console.log(`   Permite conectar el navegador en el host con la Máquina Virtual.`);
   console.log(`======================================================================`);
 });
-

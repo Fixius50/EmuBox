@@ -7,6 +7,7 @@ use std::{
     os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt},
     path::{Component, Path, PathBuf},
     process::{Command, Stdio},
+    sync::atomic::{AtomicU64, Ordering},
 };
 
 pub(super) fn private_directory(path: &Path) -> Result<(), EmuBoxError> {
@@ -195,9 +196,9 @@ pub(super) fn session_access(command: &mut Command) -> Result<(), EmuBoxError> {
         .flatten()
         .flatten()
     {
-        let metadata = entry
-            .metadata()
-            .map_err(|error| failure(error.to_string()))?;
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
         let device = metadata.rdev();
         let major = ((device >> 8) & 0xfff) | ((device >> 32) & 0xfffff000);
         let minor = (device & 0xff) | ((device >> 12) & 0xffffff00);
@@ -225,7 +226,12 @@ pub(super) fn gamepad_only(properties: &str) -> bool {
 
 pub(super) fn retroarch_config(state: &Path) -> Result<PathBuf, EmuBoxError> {
     use std::io::Write;
-    let temporary = state.join(format!(".retroarch-profile-{}", std::process::id()));
+    static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+    let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let temporary = state.join(format!(
+        ".retroarch-profile-{}-{seq}",
+        std::process::id()
+    ));
     let destination = state.join(".retroarch-profile.cfg");
     let mut file = fs::OpenOptions::new()
         .write(true)

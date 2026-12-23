@@ -5,7 +5,7 @@
 
 setup_user_groups() {
   local user
-  user="$(whoami)"
+  user="${EMUBOX_USER:-${SUDO_USER:-emubox}}"
   for grp in input video render audio; do
     if getent group "$grp" >/dev/null 2>&1; then
       if command -v sudo >/dev/null 2>&1; then
@@ -23,13 +23,13 @@ setup_udev_rules() {
     if command -v sudo >/dev/null 2>&1; then
       sudo tee "${rule_file}" > /dev/null << 'EOF'
 KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"
-SUBSYSTEM=="input", ATTRS{name}=="*Xbox*", MODE="0666"
-SUBSYSTEM=="input", ATTRS{name}=="*Wireless Controller*", MODE="0666"
-SUBSYSTEM=="input", ATTRS{name}=="*DualSense*", MODE="0666"
-SUBSYSTEM=="input", ATTRS{name}=="*Pro Controller*", MODE="0666"
-SUBSYSTEM=="input", ATTRS{name}=="*8BitDo*", MODE="0666"
-KERNEL=="js*", MODE="0666"
-KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}=="1", MODE="0666"
+SUBSYSTEM=="input", ATTRS{name}=="*Xbox*", GROUP="input", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{name}=="*Wireless Controller*", GROUP="input", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{name}=="*DualSense*", GROUP="input", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{name}=="*Pro Controller*", GROUP="input", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{name}=="*8BitDo*", GROUP="input", MODE="0660", TAG+="uaccess"
+KERNEL=="js*", GROUP="input", MODE="0660", TAG+="uaccess"
+KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}=="1", GROUP="input", MODE="0660", TAG+="uaccess"
 EOF
       sudo udevadm control --reload-rules || true
       sudo udevadm trigger || true

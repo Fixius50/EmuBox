@@ -51,7 +51,11 @@ echo "  -> Comprobando gestor de paquetes de Arch Linux (pacman)..."
 
 install_packages_if_missing "${CORE_PKGS[@]}"
 if [[ "$(uname -m)" == x86_64 ]]; then
-  install_packages_if_missing wine
+  if pacman -Si wine >/dev/null 2>&1; then
+    install_packages_if_missing wine
+  else
+    echo "[AVISO] Paquete wine omitido: habilita [multilib] en /etc/pacman.conf si deseas ejecutar juegos de Windows."
+  fi
 fi
 install_optional_packages gamescope vulkan-tools qbittorrent-nox mold sccache
 install_optional_packages libretro-snes9x libretro-mupen64plus-next libretro-genesis-plus-gx mgba-qt ppsspp gamemode mangohud

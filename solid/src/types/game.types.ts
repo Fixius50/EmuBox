@@ -44,9 +44,9 @@ export interface Game {
   playTimeMinutes: number;
   favorite: boolean;
   coverImage: string;
-  backdropImage?: string;
+  backdropImage?: string | null;
   description: string;
-  romPath?: string;
+  romPath?: string | null;
   installed: boolean;
   canonicalId?: string;
   canonicalTitle?: string;

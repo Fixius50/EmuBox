@@ -50,7 +50,7 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
   createEffect(() => {
     const row = props.focusedRowIndex;
     if (props.focusArea === "content" && contentPaneRef && row !== undefined) {
-      setTimeout(() => {
+      const scrollTimer = setTimeout(() => {
         const focusedEl = contentPaneRef?.querySelector(
           ".setting-card-row.focused, .settings-device-row.focused, .gamepad-device-card.focused, .store-provider-card.focused",
         ) as HTMLElement;
@@ -58,6 +58,7 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
           focusedEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       }, 30);
+      onCleanup(() => clearTimeout(scrollTimer));
     }
   });
 
@@ -66,11 +67,16 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
       if (currentTab() === 'audio' && props.focusArea === 'content' && (props.focusedRowIndex ?? 0) < 2) {
         const select = contentPaneRef?.querySelector<HTMLSelectElement>(`[data-setting-row="${props.focusedRowIndex ?? 0}"] select`);
         if (select && !select.disabled && ['BUTTON_A', 'NAV_LEFT', 'NAV_RIGHT'].includes(action)) {
-          if (action === 'BUTTON_A') select.focus();
-          else {
-            select.selectedIndex = Math.max(0, Math.min(select.options.length - 1, select.selectedIndex + (action === 'NAV_RIGHT' ? 1 : -1)));
-            select.dispatchEvent(new Event('change', { bubbles: true }));
+          if (action === 'BUTTON_A') {
+            select.focus();
+            return;
           }
+          if (action === 'NAV_LEFT' && select.selectedIndex === 0) {
+            props.onNavigate?.(action);
+            return;
+          }
+          select.selectedIndex = Math.max(0, Math.min(select.options.length - 1, select.selectedIndex + (action === 'NAV_RIGHT' ? 1 : -1)));
+          select.dispatchEvent(new Event('change', { bubbles: true }));
           return;
         }
       }
@@ -128,6 +134,7 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
                 isRowFocused={isRowFocused}
                 onSelectContentArea={props.onSelectContentArea}
                 onUpdateSettings={handleUpdate}
+                onTriggerGamepadTest={props.onTriggerGamepadTest}
               />
             </Match>
 

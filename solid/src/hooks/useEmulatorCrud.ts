@@ -209,9 +209,9 @@ export function useEmulatorCrud(
   };
 
   const handleDelete = async () => {
-    const data = formData();
-    if (data.id) {
-      await persist(() => options.onDelete(data.id));
+    const id = formData().id;
+    if (id) {
+      await persist(() => options.onDelete(id));
     }
   };
 

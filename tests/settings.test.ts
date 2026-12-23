@@ -212,7 +212,7 @@ test("Settings: emulator persistence, reload and rejected writes", async () => {
 
 test("Settings: modal waits, rejects duplicate actions and allows retry", async (context) => {
   const emulatorFixture = createEmulatorFixture();
-  let crudController: ((action: InputAction) => void) | null = null;
+  let crudController = null as ((action: InputAction) => void) | null;
   let closeCalls = 0;
   let crudSaveCalls = 0;
   let crudDeleteCalls = 0;
@@ -284,7 +284,7 @@ test("Settings: modal waits, rejects duplicate actions and allows retry", async 
 });
 
 test("Settings: maintenance controller bounds and cleanup", (context) => {
-  let controller: ((action: InputAction) => void) | null = null;
+  let controller = null as ((action: InputAction) => void) | null;
   const maintenance = createRoot((dispose) => {
     const [index, setIndex] = createSignal(0);
     const model = useMaintenanceController({

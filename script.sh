@@ -20,7 +20,7 @@ show_header() {
   clear 2>/dev/null || true
   echo -e "${CYAN}${BOLD}"
   echo "======================================================================"
-  echo "                     🎮 EMUBOX OS - CONTROL CENTER                   "
+  echo "                     EMUBOX OS - CONTROL CENTER                      "
   echo "======================================================================"
   echo -e "${NC}"
   echo -e " Directorio: ${BOLD}${SCRIPT_DIR}${NC}"

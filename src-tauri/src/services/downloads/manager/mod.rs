@@ -201,7 +201,7 @@ fn start_requested(id: String, retry_preparation: bool) -> Result<DownloadJob, E
                 "Proveedor interrumpido inesperadamente".into(),
             ))
         });
-        let mut guard = active().lock().unwrap();
+        let mut guard = active().lock().unwrap_or_else(|e| e.into_inner());
         if control.cancelled.load(Ordering::Relaxed) {
             let cleanup = clean_staging(&job).err().map(|error| error.to_string());
             let _ = status(&job.id, "cancelled", "cancelled", cleanup.as_deref());

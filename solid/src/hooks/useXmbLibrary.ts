@@ -52,7 +52,12 @@ export function useXmbLibrary(props: XmbLibraryProps) {
   });
   const [query, setQuery] = createSignal("");
   const [clock, setClock] = createSignal("");
-  const [coverFailed, setCoverFailed] = createSignal(false);
+  const [failedCovers, setFailedCovers] = createSignal<Set<string>>(new Set());
+  const isCoverFailed = (url?: string) => Boolean(url && failedCovers().has(url));
+  const markCoverFailed = (url?: string) => {
+    if (!url || failedCovers().has(url)) return;
+    setFailedCovers((prev) => new Set(prev).add(url));
+  };
   const [virtualKeyboardOpen, setVirtualKeyboardOpen] = createSignal(false);
   const [virtualKeyboardIndex, setVirtualKeyboardIndex] = createSignal(0);
   let searchInput: HTMLInputElement | undefined;
@@ -168,15 +173,15 @@ export function useXmbLibrary(props: XmbLibraryProps) {
     on(
       () => selectedGame()?.id,
       () => {
-        setCoverFailed(false);
         if (detailPanel) detailPanel.scrollTop = 0;
       },
     ),
   );
   createEffect(
     on(
-      () => category(),
-      (current) => {
+      () => `${category().id}:${category().kind}`,
+      () => {
+        const current = category();
         if (current) {
           props.onCategoryChange?.({ id: current.id, kind: current.kind });
         }
@@ -187,7 +192,12 @@ export function useXmbLibrary(props: XmbLibraryProps) {
     on(
       () => query(),
       (current) => {
-        props.onSearch?.(current);
+        if (!current.trim()) {
+          props.onSearch?.(current);
+          return;
+        }
+        const timer = setTimeout(() => props.onSearch?.(current), 250);
+        onCleanup(() => clearTimeout(timer));
       },
     ),
   );
@@ -401,7 +411,8 @@ export function useXmbLibrary(props: XmbLibraryProps) {
     position,
     query,
     clock,
-    coverFailed,
+    isCoverFailed,
+    markCoverFailed,
     virtualKeyboardOpen,
     virtualKeyboardIndex,
     virtualKeyboardKeys: VIRTUAL_KEYBOARD_KEYS,
@@ -432,6 +443,5 @@ export function useXmbLibrary(props: XmbLibraryProps) {
     bindDetailPanel: (element: HTMLDivElement) => {
       detailPanel = element;
     },
-    onCoverError: () => setCoverFailed(true),
   };
 }

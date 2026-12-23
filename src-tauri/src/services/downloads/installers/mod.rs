@@ -96,6 +96,7 @@ pub fn prepare(
     }
     let mut worker = Worker(command.spawn().map_err(io_error)?);
     let started = Instant::now();
+    let mut last_check = Instant::now();
     loop {
         if control.interrupted() {
             return Err(failure("Preparacion interrumpida; original conservado"));
@@ -103,7 +104,14 @@ pub fn prepare(
         if started.elapsed() > Duration::from_secs(1800) {
             return Err(failure("Preparador excede 30 minutos; original conservado"));
         }
-        inventory(&output)?;
+        if last_check.elapsed() >= Duration::from_secs(2) {
+            match inventory(&output) {
+                Ok(_) => {}
+                Err(EmuBoxError::StorageUnavailable(ref msg)) if msg.contains("No such file") || msg.contains("not found") => {}
+                Err(err) => return Err(err),
+            }
+            last_check = Instant::now();
+        }
         if let Some(status) = worker.0.try_wait().map_err(io_error)? {
             if !status.success() {
                 return Err(failure("El preparador rechazo el paquete o su version. EXE: solo Inno Setup compatible, sin ejecutar instaladores; PKG: debe ser un paquete PS3 valido"));

@@ -199,7 +199,9 @@ fn private_python(
     input: &str,
     message: &str,
 ) -> Result<(), EmuBoxError> {
-    let mut child = Command::new(root.join("runtime/bin/python"))
+    let mut child = Command::new("/usr/bin/timeout")
+        .args(["--kill-after=1s", "60s"])
+        .arg(root.join("runtime/bin/python"))
         .args(["-c", script])
         .env("HOME", root.join("home"))
         .env("XDG_CONFIG_HOME", root.join("config"))

@@ -49,7 +49,7 @@ EMUBOX_UID="$(id -u "$EMUBOX_USER")"
 EMUBOX_HOME="$(getent passwd "$EMUBOX_USER" | cut -d: -f6)"
 
 echo "======================================================================"
-echo "         🎮 EmuBox - Configuración de Consola Appliance               "
+echo "         EmuBox - Configuración de Consola Appliance                 "
 echo "======================================================================"
 echo "Usuario: $EMUBOX_USER (UID: $EMUBOX_UID)"
 echo "Home:    $EMUBOX_HOME"
@@ -123,41 +123,10 @@ echo "[2/5] Instalando lanzador de sesión adaptativo (/usr/local/bin/emubox-ses
 
 cat << 'EOF' > /usr/local/bin/emubox-session
 #!/usr/bin/env bash
-# ==============================================================================
-#  EMUBOX - SESSION MANAGER ADAPTATIVO (PUNTOS 1, 7, 8, 9, 10)
-# ==============================================================================
-
 set -euo pipefail
-
-LOG_FILE="/var/log/emubox/session.log"
-mkdir -p "$(dirname "${LOG_FILE}")" 2>/dev/null || true
-
-# Redirigir trazas de arranque a session.log
-exec > >(tee -a "${LOG_FILE}" 2>/dev/null || cat)
-exec 2>&1
-
-echo "======================================================================"
-echo "[EmuBox Session] Iniciando gestor de sesión: $(date '+%Y-%m-%d %H:%M:%S')"
-echo "======================================================================"
-
-# Comprobación y auto-descarga de actualizaciones de GitHub al recargar / iniciar el SO
-SETTINGS_FILE="${EMUBOX_HOME:-/var/lib/emubox}/settings.json"
-[[ -f "$SETTINGS_FILE" ]] || SETTINGS_FILE="/etc/emubox/settings.json"
-AUTO_UPDATE=$(grep -Eq '"autoUpdate"[[:space:]]*:[[:space:]]*true' "$SETTINGS_FILE" 2>/dev/null && echo "1" || echo "")
-CHECK_ON_STARTUP=$(grep -Eq '"checkOnStartup"[[:space:]]*:[[:space:]]*true' "$SETTINGS_FILE" 2>/dev/null && echo "1" || echo "")
-
-if [[ -n "$AUTO_UPDATE" || -n "$CHECK_ON_STARTUP" || "${EMUBOX_FORCE_UPDATE_CHECK:-0}" == "1" ]]; then
-  echo ""
-  echo "======================================================================"
-  echo "  🎮 EmuBox - Comprobando actualizaciones del sistema en GitHub..."
-  echo "======================================================================"
-  if ping -c 1 -W 2 github.com >/dev/null 2>&1 || curl -s --connect-timeout 2 -I https://github.com >/dev/null 2>&1; then
-    bash /opt/emubox/scripts/update-emubox.sh --auto-startup || true
-  else
-    echo "[EmuBox Session] Sin conexión a GitHub (modo offline); continuando con el arranque."
-  fi
+if [[ -f /opt/emubox/scripts/emubox-session.sh ]]; then
+  exec bash /opt/emubox/scripts/emubox-session.sh "$@"
 fi
-
 export EMUBOX_HOME="${EMUBOX_HOME:-/var/lib/emubox}"
 exec bash /opt/emubox/scripts/run.sh "$@"
 EOF
@@ -221,7 +190,7 @@ if [[ "$(tty 2>/dev/null || true)" == "/dev/tty1" ]] && \
     rm -f /tmp/emubox-drop-shell
     echo ""
     echo "======================================================================"
-    echo "  🎮 EmuBox - Salida a Consola Linux (TTY1)"
+    echo "  EmuBox - Salida a Consola Linux (TTY1)"
     echo "======================================================================"
     echo "  Has salido de la interfaz gráfica a la terminal de Arch Linux."
     echo "  - Para abrir el Centro de Control:  ./script.sh"
