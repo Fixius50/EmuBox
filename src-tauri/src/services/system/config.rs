@@ -317,9 +317,9 @@ mod tests {
         assert_eq!(reloaded.audio["volume"], 85);
 
         let mut config: EmuBoxConfig = serde_json::from_str(DEFAULT_CONFIG).unwrap();
-        config.version = "1.0.0-sqlite-test".to_string();
+        config.version = 99;
         assert!(save_config(config).is_ok());
         let reloaded_config = get_config().unwrap();
-        assert_eq!(reloaded_config.version, "1.0.0-sqlite-test");
+        assert_eq!(reloaded_config.version, 99);
     }
 }
