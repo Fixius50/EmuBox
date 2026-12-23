@@ -48,6 +48,47 @@ fn row_to_game(row: &rusqlite::Row<'_>) -> rusqlite::Result<Game> {
 impl GameService {
     pub fn get_games(filter: Option<GameFilter>) -> Result<Vec<Game>, EmuBoxError> {
         let conn = DatabaseService::get_connection()?;
+        if let Some(ref f) = filter {
+            let empty_search = f.search.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true);
+            let fav_only = f.favorite.unwrap_or(false);
+            if empty_search && !fav_only {
+                if let Some(limit) = f.limit {
+                    let offset = f.offset.unwrap_or(0);
+                    let target_plat = f.platform.as_deref().filter(|p| *p != "all");
+                    let query = if target_plat.is_some() {
+                        format!(
+                            "WITH page_ids(id) AS ( \
+                                SELECT id FROM games WHERE platform_id = ?1 \
+                                ORDER BY title COLLATE NOCASE ASC LIMIT ?2 OFFSET ?3 \
+                            ) \
+                            {GAME_SELECT} WHERE game.id IN (SELECT id FROM page_ids) \
+                            ORDER BY COALESCE(canonical.title, game.title) COLLATE NOCASE ASC, game.title COLLATE NOCASE ASC;"
+                        )
+                    } else {
+                        format!(
+                            "WITH page_ids(id) AS ( \
+                                SELECT id FROM games \
+                                ORDER BY title COLLATE NOCASE ASC LIMIT ?1 OFFSET ?2 \
+                            ) \
+                            {GAME_SELECT} WHERE game.id IN (SELECT id FROM page_ids) \
+                            ORDER BY COALESCE(canonical.title, game.title) COLLATE NOCASE ASC, game.title COLLATE NOCASE ASC;"
+                        )
+                    };
+                    let mut stmt = conn
+                        .prepare(&query)
+                        .map_err(|e| EmuBoxError::StorageUnavailable(e.to_string()))?;
+                    let rows = if let Some(plat) = target_plat {
+                        stmt.query_map(params![plat, limit as i64, offset as i64], row_to_game)
+                    } else {
+                        stmt.query_map(params![limit as i64, offset as i64], row_to_game)
+                    }
+                    .map_err(|e| EmuBoxError::StorageUnavailable(e.to_string()))?;
+                    return rows
+                        .collect::<Result<Vec<_>, _>>()
+                        .map_err(|error| EmuBoxError::StorageUnavailable(error.to_string()));
+                }
+            }
+        }
         let mut query = format!("{GAME_SELECT} WHERE 1=1");
         let mut param_values: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
 

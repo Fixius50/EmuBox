@@ -405,6 +405,13 @@ const NativeApp: Component = () => {
               void libraryStore.loadMoreCatalog();
             }
           }}
+          onLoadMore={({ id, kind }) => {
+            if (kind === 'platform') {
+              void libraryStore.loadMorePlatform(id);
+            } else if (kind === 'all') {
+              void libraryStore.loadMoreCatalog();
+            }
+          }}
           onSearch={(query) => {
             void libraryStore.searchCatalog(query);
           }}

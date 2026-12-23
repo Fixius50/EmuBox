@@ -50,5 +50,6 @@ export interface XmbLibraryProps {
   onUninstall?: (id: string) => void;
   onCancelDownload?: (id: string) => void;
   onCategoryChange?: (category: { id: string; kind: string }) => void;
+  onLoadMore?: (category: { id: string; kind: string }) => void;
   onSearch?: (query: string) => void;
 }

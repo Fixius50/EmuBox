@@ -130,6 +130,12 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
     }
   };
 
+  const PLATFORM_PAGE_SIZE = 500;
+  const CATALOG_PAGE_SIZE = 300;
+  const platformOffsets = new Map<string, number>();
+  const platformExhausted = new Set<string>();
+  let catalogExhausted = false;
+
   const loadPlatform = async (platformId: string) => {
     if (!platformId || platformId === 'all' || platformId === 'settings' || platformId === 'installed' || platformId === 'favorites') return;
     if (loadedPlatforms().has(platformId) || loadingPlatforms.has(platformId)) return;
@@ -137,11 +143,38 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
     loadingPlatformCount++;
     setPlatformLoading(true);
     try {
-      const platformGames = await backend.getGames({ platform: platformId });
+      const platformGames = await backend.getGames({ platform: platformId, limit: PLATFORM_PAGE_SIZE, offset: 0 });
+      platformOffsets.set(platformId, platformGames.length);
+      if (platformGames.length < PLATFORM_PAGE_SIZE) platformExhausted.add(platformId);
       setLoadedPlatforms(prev => new Set(prev).add(platformId));
       mergeFetchedGames(platformGames);
     } catch (error) {
       console.warn(`[Library] Fallo al cargar plataforma ${platformId}:`, error);
+    } finally {
+      loadingPlatforms.delete(platformId);
+      loadingPlatformCount = Math.max(0, loadingPlatformCount - 1);
+      setPlatformLoading(loadingPlatformCount > 0);
+    }
+  };
+
+  const loadMorePlatform = async (platformId: string) => {
+    if (!platformId || platformId === 'all' || platformId === 'settings' || platformId === 'installed' || platformId === 'favorites') return;
+    if (loadingPlatforms.has(platformId) || platformExhausted.has(platformId)) return;
+    if (!loadedPlatforms().has(platformId)) {
+      await loadPlatform(platformId);
+      return;
+    }
+    loadingPlatforms.add(platformId);
+    loadingPlatformCount++;
+    setPlatformLoading(true);
+    try {
+      const offset = platformOffsets.get(platformId) ?? 0;
+      const batch = await backend.getGames({ platform: platformId, limit: PLATFORM_PAGE_SIZE, offset });
+      platformOffsets.set(platformId, offset + batch.length);
+      if (batch.length < PLATFORM_PAGE_SIZE) platformExhausted.add(platformId);
+      if (batch.length > 0) mergeFetchedGames(batch);
+    } catch (error) {
+      console.warn(`[Library] Fallo al cargar mas juegos de ${platformId}:`, error);
     } finally {
       loadingPlatforms.delete(platformId);
       loadingPlatformCount = Math.max(0, loadingPlatformCount - 1);
@@ -161,11 +194,12 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
   };
 
   const loadMoreCatalog = async () => {
-    if (loadingMoreCatalog) return;
+    if (loadingMoreCatalog || catalogExhausted) return;
     loadingMoreCatalog = true;
     const offset = catalogOffset();
     try {
-      const nextBatch = await backend.getGames({ limit: 100, offset });
+      const nextBatch = await backend.getGames({ limit: CATALOG_PAGE_SIZE, offset });
+      if (nextBatch.length < CATALOG_PAGE_SIZE) catalogExhausted = true;
       if (nextBatch.length > 0) {
         setCatalogOffset(prev => prev + nextBatch.length);
         mergeFetchedGames(nextBatch);
@@ -190,7 +224,13 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
       const base = await backend.getGames({ limit: Math.max(200, catalogOffset()) });
       const extra = Array.from(loadedPlatforms());
       if (extra.length === 0) return base;
-      const results = await Promise.all(extra.map(p => backend.getGames({ platform: p }).catch(() => [])));
+      const results = await Promise.all(
+        extra.map(p => backend.getGames({
+          platform: p,
+          limit: Math.max(PLATFORM_PAGE_SIZE, platformOffsets.get(p) ?? PLATFORM_PAGE_SIZE),
+          offset: 0,
+        }).catch(() => []))
+      );
       return [...base, ...results.flat()];
     })
       .then(fetched => {
@@ -390,6 +430,7 @@ export function createLibraryStore(backend: IEmuBoxBackend) {
     downloadError,
     downloadGame,
     loadPlatform,
+    loadMorePlatform,
     searchCatalog,
     loadMoreCatalog,
     platformLoading,

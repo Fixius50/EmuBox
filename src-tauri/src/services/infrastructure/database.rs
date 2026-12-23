@@ -432,6 +432,16 @@ impl DatabaseService {
             })?;
         }
 
+        if current_version < 4 {
+            conn.execute_batch(
+                "CREATE INDEX IF NOT EXISTS idx_games_platform_title ON games(platform_id, title COLLATE NOCASE);
+                 PRAGMA user_version = 4;",
+            )
+            .map_err(|e| {
+                EmuBoxError::StorageUnavailable(format!("Error en migracion v4 SQLite: {}", e))
+            })?;
+        }
+
         Ok(())
     }
 }

@@ -201,6 +201,18 @@ export function useXmbLibrary(props: XmbLibraryProps) {
       },
     ),
   );
+  createEffect(() => {
+    const current = category();
+    const total = rows();
+    const row = position().row;
+    if (
+      total > 0 &&
+      row >= total - 40 &&
+      (current.kind === "all" || current.kind === "platform")
+    ) {
+      props.onLoadMore?.({ id: current.id, kind: current.kind });
+    }
+  });
 
   const navigate = (command: XmbCommand) => {
     if (

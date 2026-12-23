@@ -88,6 +88,11 @@ if command -v dbus-run-session >/dev/null 2>&1 && [[ -z "${DBUS_SESSION_BUS_ADDR
   DBUS_RUN="dbus-run-session"
 fi
 
+if [[ -r /etc/emubox/session.env ]]; then
+  # shellcheck source=/dev/null
+  source /etc/emubox/session.env
+fi
+
 # 1. Gamescope solo cuando seleccionado y compatible
 if [[ "$EMUBOX_COMPOSITOR" == gamescope ]]; then
   echo "[EmuBox] Iniciando en Modo ACELERADO (Gamescope -> EmuBox)..."
@@ -105,7 +110,7 @@ elif [[ "$EMUBOX_COMPOSITOR" == cage ]]; then
     SYNC_PID=$!
     trap '[[ -n "${SYNC_PID:-}" ]] && kill -TERM "$SYNC_PID" 2>/dev/null || true' EXIT INT TERM
   fi
-  if [[ "$GRAPHICS_OPERATIONAL_BACKEND" == opengl ]]; then export WLR_RENDERER=gles2; fi
+  if [[ "$GRAPHICS_OPERATIONAL_BACKEND" == opengl && -z "${WLR_RENDERER:-}" ]]; then export WLR_RENDERER=gles2; fi
   configure_emubox_cursor "$GPU_DRIVER"
   configure_emubox_presentation "$GPU_DRIVER"
   configure_emubox_cage_command "$GPU_DRIVER" "$ROOT_DIR" "$(get_emubox_architecture)"
