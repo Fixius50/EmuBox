@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { FlaskConical } from "lucide-solid";
 import { XmbLibrary } from "@components/library/XmbLibrary";
 import { SettingsView } from "@components/settings/SettingsView";
+import { PowerMenuModal } from "@components/modals/PowerMenuModal";
 import { useDevelopmentPreview } from "@hooks/useDevelopmentPreview";
 import "@styles/development-preview.css";
 
@@ -88,6 +89,7 @@ export default function DevelopmentPreview() {
               void preview.library.uninstallGame(id);
             }}
             onOpenSettings={preview.openSettings}
+            onOpenPowerMenu={preview.powerMenu.open}
             onFavorite={preview.toggleFavorite}
             onMove={() => {}}
             onControllerReady={preview.registerLibrary}
@@ -113,6 +115,19 @@ export default function DevelopmentPreview() {
           />
         </div>
       </div>
+      <PowerMenuModal
+        isOpen={preview.powerMenu.isOpen()}
+        options={preview.powerMenu.options}
+        selectedIndex={preview.powerMenu.selectedIndex()}
+        confirmAction={preview.powerMenu.confirmAction()}
+        busyAction={preview.powerMenu.busyAction()}
+        error={preview.powerMenu.error()}
+        onSelectIndex={preview.powerMenu.setSelectedIndex}
+        onTrigger={(id) => {
+          void preview.powerMenu.trigger(id);
+        }}
+        onClose={preview.powerMenu.close}
+      />
     </div>
   );
 }

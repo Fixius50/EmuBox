@@ -645,6 +645,31 @@
     white-space: nowrap;
   }
 }
+
+.xmb-power-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  border: 0.0625rem solid var(--xmb-border);
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--xmb-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--xmb-accent);
+    background: #78d6c51c;
+    outline: none;
+  }
+}
 .xmb-virtual-keyboard {
   position: absolute;
   z-index: 30;

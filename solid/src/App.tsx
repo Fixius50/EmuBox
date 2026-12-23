@@ -26,10 +26,12 @@ import { useConsoleInput } from "@hooks/useConsoleInput";
 import { useSettingsNavigation } from "@hooks/useSettingsNavigation";
 import { useGameLauncher } from "@hooks/useGameLauncher";
 import { useSettingsController } from "@hooks/useSettingsController";
+import { usePowerMenu } from "@hooks/usePowerMenu";
 
 // Components
 import { XmbLibrary } from "@components/library/XmbLibrary";
 import { EmulatorSelectorModal } from "@components/modals/EmulatorSelectorModal";
+import { PowerMenuModal } from "@components/modals/PowerMenuModal";
 import { SettingsView } from "@components/settings/SettingsView";
 
 const startupSteps = [
@@ -147,6 +149,15 @@ const NativeApp: Component = () => {
     settingsRowIndex,
   });
 
+  const powerMenu = usePowerMenu({
+    soundFx,
+    onExecute: async (action) => {
+      if (action === "sleep") await backend.sleep();
+      else if (action === "restart") await backend.restart();
+      else await backend.shutdown();
+    },
+  });
+
   // 4. Composable Logic Hooks
   const { launchWithEmulator, getPreferredEmulator, saveEmulatorPreference } = useGameLauncher({
     backend,
@@ -178,6 +189,17 @@ const NativeApp: Component = () => {
       recordUiEvent('input.action', { action });
       if (!startupReady()) return;
       if (action === "MAINTENANCE_MENU") {
+        return;
+      }
+      if (powerMenu.isOpen()) {
+        powerMenu.handleAction(action);
+        return;
+      }
+      if (
+        (action === "BUTTON_START" || action === "HOME") &&
+        !modalStore.isEmulatorSelectorOpen()
+      ) {
+        powerMenu.open();
         return;
       }
       if (modalStore.isEmulatorSelectorOpen()) {
@@ -392,6 +414,7 @@ const NativeApp: Component = () => {
             setSettingsRowIndex(0);
             navigationStore.setCurrentSection("settings");
           }}
+          onOpenPowerMenu={powerMenu.open}
           onUninstall={(id) => {
             void libraryStore.uninstallGame(id);
           }}
@@ -451,6 +474,20 @@ const NativeApp: Component = () => {
         onConfirmLaunch={launchWithEmulator}
         getPreferredEmulator={getPreferredEmulator}
         onSavePreference={saveEmulatorPreference}
+      />
+
+      <PowerMenuModal
+        isOpen={powerMenu.isOpen()}
+        options={powerMenu.options}
+        selectedIndex={powerMenu.selectedIndex()}
+        confirmAction={powerMenu.confirmAction()}
+        busyAction={powerMenu.busyAction()}
+        error={powerMenu.error()}
+        onSelectIndex={powerMenu.setSelectedIndex}
+        onTrigger={(id) => {
+          void powerMenu.trigger(id);
+        }}
+        onClose={powerMenu.close}
       />
 
       {/* Acciones de juego integradas en el estuche lateral */}

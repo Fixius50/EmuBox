@@ -420,6 +420,18 @@ impl DatabaseService {
             .map_err(|e| EmuBoxError::StorageUnavailable(format!("Error en migracion v2 SQLite: {}", e)))?;
         }
 
+        if current_version < 3 {
+            conn.execute_batch(
+                "CREATE INDEX IF NOT EXISTS idx_games_title_nocase ON games(title COLLATE NOCASE);
+                 CREATE INDEX IF NOT EXISTS idx_games_installed ON games(id) WHERE rom_path IS NOT NULL;
+                 CREATE INDEX IF NOT EXISTS idx_canonical_games_favorite ON canonical_games(id) WHERE favorite = 1;
+                 PRAGMA user_version = 3;",
+            )
+            .map_err(|e| {
+                EmuBoxError::StorageUnavailable(format!("Error en migracion v3 SQLite: {}", e))
+            })?;
+        }
+
         Ok(())
     }
 }

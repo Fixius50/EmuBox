@@ -105,11 +105,24 @@ impl GameService {
     pub fn get_startup_games() -> Result<Vec<Game>, EmuBoxError> {
         let conn = DatabaseService::get_connection()?;
         let query = format!(
-            "{GAME_SELECT} WHERE game.rom_path IS NOT NULL \
-             OR game.favorite = 1 OR canonical.favorite = 1 \
-             OR game.id IN (SELECT game_id FROM download_jobs WHERE status IN ('downloading', 'queued')) \
-             OR game.id IN (SELECT id FROM games ORDER BY title COLLATE NOCASE ASC LIMIT 200) \
-             ORDER BY COALESCE(canonical.title, game.title) COLLATE NOCASE ASC, game.title COLLATE NOCASE ASC;"
+            "WITH startup_ids(id) AS ( \
+                SELECT id FROM games WHERE rom_path IS NOT NULL \
+                UNION \
+                SELECT id FROM games WHERE favorite = 1 \
+                UNION \
+                SELECT m.catalog_game_id FROM catalog_game_matches AS m \
+                JOIN canonical_games AS c ON c.id = m.canonical_game_id \
+                WHERE c.favorite = 1 \
+                UNION \
+                SELECT game_id FROM download_jobs WHERE status IN ('downloading', 'queued') \
+                UNION \
+                SELECT id FROM ( \
+                    SELECT id FROM games ORDER BY title COLLATE NOCASE ASC LIMIT 200 \
+                ) \
+            ) \
+            {GAME_SELECT} \
+            WHERE game.id IN (SELECT id FROM startup_ids) \
+            ORDER BY COALESCE(canonical.title, game.title) COLLATE NOCASE ASC, game.title COLLATE NOCASE ASC;"
         );
         let mut stmt = conn
             .prepare(&query)
@@ -232,6 +245,7 @@ mod tests {
 
     #[test]
     fn favorite_is_shared_by_variants_of_a_canonical_game() {
+        let _guard = game_database::test_index_lock();
         GameService::get_platforms().unwrap();
         let ids = [
             "favorite-canonical-fixture-a",

@@ -374,7 +374,8 @@ export function useXmbLibrary(props: XmbLibraryProps) {
         break;
       case "BUTTON_START":
       case "HOME":
-        chooseCategory(0);
+        if (props.onOpenPowerMenu) props.onOpenPowerMenu();
+        else chooseCategory(0);
         break;
       default:
         break;

@@ -13,6 +13,7 @@ import {
   Layers,
   LoaderCircle,
   Play,
+  Power,
   Search,
   Settings2,
   Trash2,
@@ -168,6 +169,19 @@ export function XmbLibrary(props: XmbLibraryProps) {
               />
               <KeyBadge kbd="/" />
             </label>
+          </Show>
+          <Show when={props.onOpenPowerMenu}>
+            <button
+              type="button"
+              class="xmb-power-button"
+              title="Energia del sistema (Start / F1)"
+              aria-label="Energia del sistema"
+              onClick={() => props.onOpenPowerMenu?.()}
+            >
+              <Power size={17} aria-hidden="true" />
+              <span>Energia</span>
+              <KeyBadge gamepad="(START)" kbd="F1" />
+            </button>
           </Show>
           <time>{clock()}</time>
         </div>

@@ -9,6 +9,7 @@ import { createSystemStore } from "@stores/system.store";
 import { useConsoleInput } from "@hooks/useConsoleInput";
 import { useSettingsController } from "@hooks/useSettingsController";
 import { useSettingsNavigation } from "@hooks/useSettingsNavigation";
+import { usePowerMenu } from "@hooks/usePowerMenu";
 
 export function useDevelopmentPreview() {
   const backend = new DevelopmentBackendService();
@@ -53,11 +54,19 @@ export function useDevelopmentPreview() {
     onAdjustCurrentSlider: settings.handleAdjustCurrentSlider,
     onBack: back,
   });
+  const powerMenu = usePowerMenu({
+    soundFx: sound,
+    onExecute: async () => {
+      throw new Error("Accion de energia deshabilitada en desarrollo.");
+    },
+  });
   const blockedAction = () =>
     setNotice("Accion nativa deshabilitada en desarrollo.");
   const { inputStatus } = useConsoleInput({
     onAction: (action) => {
       if (action === "MAINTENANCE_MENU") blockedAction();
+      else if (powerMenu.isOpen()) powerMenu.handleAction(action);
+      else if (action === "BUTTON_START" || action === "HOME") powerMenu.open();
       else if (section() === "settings") settingsController?.(action);
       else libraryController?.(action);
     },
@@ -81,6 +90,7 @@ export function useDevelopmentPreview() {
     library,
     system,
     settings,
+    powerMenu,
     section,
     activeTab,
     focusArea,

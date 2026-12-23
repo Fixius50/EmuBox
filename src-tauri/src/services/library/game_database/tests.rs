@@ -28,6 +28,7 @@ fn title_matching_is_conservative_and_strips_only_known_markers() {
 }
 #[test]
 fn concurrent_local_indexers_preserve_one_match_per_variant() {
+    let _guard = test_index_lock();
     crate::services::GameService::get_platforms().unwrap();
     let connection = DatabaseService::get_connection().unwrap();
     for index in 0..16 {
@@ -68,6 +69,7 @@ fn concurrent_local_indexers_preserve_one_match_per_variant() {
 
 #[test]
 fn local_variants_upgrade_to_authoritative_identity_without_changing_catalog_ids() {
+    let _guard = test_index_lock();
     use crate::{models::game::CatalogEntry, services::GameService};
     GameService::get_platforms().unwrap();
     let ids = ["game-db-canonical-fixture-a", "game-db-canonical-fixture-b"];
@@ -167,6 +169,7 @@ fn local_variants_upgrade_to_authoritative_identity_without_changing_catalog_ids
 
 #[test]
 fn indexed_package_upgrades_after_public_database_is_already_cached() {
+    let _guard = test_index_lock();
     use crate::{models::game::CatalogEntry, services::GameService};
     let game_id = "game-db-late-package-fixture";
     let local_id = "game-db-late-package-local";
@@ -200,6 +203,7 @@ fn indexed_package_upgrades_after_public_database_is_already_cached() {
 
 #[test]
 fn pc_package_variants_share_local_identity_and_preserve_favorites() {
+    let _guard = test_index_lock();
     use crate::{models::game::CatalogEntry, services::GameService};
     GameService::get_platforms().unwrap();
     let ids = ["game-db-pc-base", "game-db-pc-package", "game-db-pc-deluxe"];

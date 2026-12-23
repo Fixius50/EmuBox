@@ -15,6 +15,7 @@ export class GamepadProvider implements IInputProvider {
 
   private isRunning: boolean = false;
   private animFrameId: number | null = null;
+  private idleCheckTimer: ReturnType<typeof setInterval> | null = null;
 
   private deadzone: number = 0.35;
   private buttonStates: boolean[] = [];
@@ -39,15 +40,25 @@ export class GamepadProvider implements IInputProvider {
       window.addEventListener('gamepaddisconnected', this.boundDisconnected);
 
       this.isRunning = true;
-      this.pollLoop();
+      if (this.hasConnectedGamepad()) {
+        this.startActivePolling();
+      }
+      if (this.idleCheckTimer === null) {
+        this.idleCheckTimer = setInterval(() => {
+          if (this.isRunning && this.animFrameId === null && this.hasConnectedGamepad()) {
+            this.startActivePolling();
+          }
+        }, 1000);
+      }
     }
   }
 
   public destroy(): void {
     this.isRunning = false;
-    if (this.animFrameId !== null && typeof window !== 'undefined') {
-      cancelAnimationFrame(this.animFrameId);
-      this.animFrameId = null;
+    this.stopActivePolling();
+    if (this.idleCheckTimer !== null) {
+      clearInterval(this.idleCheckTimer);
+      this.idleCheckTimer = null;
     }
     if (typeof window !== 'undefined') {
       window.removeEventListener('gamepadconnected', this.boundConnected);
@@ -55,6 +66,27 @@ export class GamepadProvider implements IInputProvider {
     }
     this.actionListeners.clear();
     this.statusListeners.clear();
+  }
+
+  private hasConnectedGamepad(): boolean {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return false;
+    const gamepads = navigator.getGamepads();
+    for (let i = 0; i < gamepads.length; i++) {
+      if (gamepads[i]) return true;
+    }
+    return false;
+  }
+
+  private startActivePolling(): void {
+    if (!this.isRunning || this.animFrameId !== null || typeof window === 'undefined') return;
+    this.animFrameId = requestAnimationFrame(() => this.pollLoop());
+  }
+
+  private stopActivePolling(): void {
+    if (this.animFrameId !== null && typeof window !== 'undefined') {
+      cancelAnimationFrame(this.animFrameId);
+      this.animFrameId = null;
+    }
   }
 
   public onAction(listener: InputActionListener): () => void {
@@ -80,6 +112,7 @@ export class GamepadProvider implements IInputProvider {
     this.connectedGamepadIndex = e.gamepad.index;
     this.connectedGamepadName = e.gamepad.id || 'Mando Estándar Conectado';
     this.broadcastStatus();
+    this.startActivePolling();
   }
 
   private handleGamepadDisconnected(e: GamepadEvent): void {
@@ -88,6 +121,9 @@ export class GamepadProvider implements IInputProvider {
       this.connectedGamepadIndex = null;
       this.connectedGamepadName = 'Mando Desconectado';
       this.broadcastStatus();
+    }
+    if (!this.hasConnectedGamepad()) {
+      this.stopActivePolling();
     }
   }
 
@@ -112,11 +148,12 @@ export class GamepadProvider implements IInputProvider {
   }
 
   private pollLoop(): void {
+    this.animFrameId = null;
     if (!this.isRunning) return;
 
+    let activePad: Gamepad | null = null;
     if (typeof navigator !== 'undefined' && navigator.getGamepads) {
       const gamepads = navigator.getGamepads();
-      let activePad: Gamepad | null = null;
 
       if (this.connectedGamepadIndex !== null && gamepads[this.connectedGamepadIndex]) {
         activePad = gamepads[this.connectedGamepadIndex];
@@ -138,10 +175,17 @@ export class GamepadProvider implements IInputProvider {
         this.processGamepadInput(activePad, performance.now());
       } else {
         this.resetInputState();
+        if (this.connectedGamepadIndex !== null) {
+          this.connectedGamepadIndex = null;
+          this.connectedGamepadName = 'Mando Desconectado';
+          this.broadcastStatus();
+        }
       }
     }
 
-    this.animFrameId = requestAnimationFrame(() => this.pollLoop());
+    if (activePad && this.isRunning) {
+      this.animFrameId = requestAnimationFrame(() => this.pollLoop());
+    }
   }
 
   public processGamepadInput(pad: Pick<Gamepad, 'buttons' | 'axes'>, now: number): void {

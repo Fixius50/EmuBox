@@ -41,6 +41,7 @@ export interface XmbLibraryProps {
   error?: { gameId: string; message: string } | null;
   onOpenGame: (game: Game) => void;
   onOpenSettings: (tab: string) => void;
+  onOpenPowerMenu?: () => void;
   onCloseSettings?: () => void;
   settingsPanel?: JSX.Element;
   onFavorite: (id: string) => void;

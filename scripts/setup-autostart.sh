@@ -116,6 +116,24 @@ source "$SCRIPT_DIR/../installer/lib/logging.sh"
 source "$SCRIPT_DIR/../installer/lib/permissions.sh"
 setup_udev_rules
 
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/49-emubox-power.rules <<EOF
+polkit.addRule(function(action, subject) {
+  var allowed = [
+    "org.freedesktop.login1.power-off",
+    "org.freedesktop.login1.power-off-multiple-sessions",
+    "org.freedesktop.login1.reboot",
+    "org.freedesktop.login1.reboot-multiple-sessions",
+    "org.freedesktop.login1.suspend",
+    "org.freedesktop.login1.suspend-multiple-sessions"
+  ];
+  if (subject.user === "$EMUBOX_USER" && allowed.indexOf(action.id) !== -1) {
+    return polkit.Result.YES;
+  }
+});
+EOF
+chmod 0644 /etc/polkit-1/rules.d/49-emubox-power.rules
+
 # ------------------------------------------------------------
 # 2. Instalar el Lanzador de Sesión Adaptativo (/usr/local/bin/emubox-session)
 # ------------------------------------------------------------
